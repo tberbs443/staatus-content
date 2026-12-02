@@ -1131,6 +1131,17 @@ var LINKS = { analytics: "", instagram: "https://www.instagram.com/staatusstudio
 var THUMBS = {};
 var IDEAS = window.__IDEAS || [];
 var POSTS = window.__POSTS || [];
+// Posted = the posts listed in data/posts.js plus any added on the Posted tab (saved with the plan, so everyone signed in sees them at once)
+function allPosts() {
+  var have = {}, out = [];
+  POSTS.forEach(function (p) { have[p[0]] = 1; out.push([p[0], p[1], p[2], p[3], p[4], p[5], 'p', '']); });
+  (STATE.items || []).forEach(function (x) {
+    if (x.kind !== 'posted' || x.hidden || !x.code || have[x.code]) return;
+    have[x.code] = 1; out.push([x.code, x.date || '', x.title || 'Post', x.type || (x.igKind === 'reel' ? 'Reel' : 'Carousel'), x.likes || 0, x.comments || 0, x.igKind || 'p', x.id]);
+  });
+  return out.sort(function (a, b) { return String(b[1]).localeCompare(String(a[1])); });
+}
+function postUrl(p) { return 'https://www.instagram.com/' + (p[6] || 'p') + '/' + p[0] + '/'; }
 var SECTIONS = [{ name: "Reach", tabs: [["content", "Content"]] }];
 var META = { content: ["Content", ""] };
 
@@ -1962,7 +1973,7 @@ function calendarMod() {
   var y = +CT.month.slice(0, 4), m = +CT.month.slice(5, 7), first = new Date(y, m - 1, 1), days = new Date(y, m, 0).getDate();
   var tk = ymd(todayD()), sd = selDay(), by = {}, kind = {};
   function put1(k, h) { (by[k] = by[k] || []).push(h); }
-  POSTS.forEach(function (p) { put1(p[1], '<a class="chip past" href="https://www.instagram.com/p/' + p[0] + '/" target="_blank" rel="noopener" title="Posted: ' + esc(p[2]) + '">' + esc(p[2]) + '</a>'); });
+  allPosts().forEach(function (p) { put1(p[1], '<a class="chip past" href="' + postUrl(p) + '" target="_blank" rel="noopener" title="Posted: ' + esc(p[2]) + '">' + esc(p[2]) + '</a>'); });
   slots().forEach(function (s) {
     var nm = esc(s.name || (IDEA_BY[s.ideaId] || {}).name || 'Idea');
     if (s.post) { kind[s.post] = (kind[s.post] || '') + 'P'; put1(s.post, '<button class="chip post' + (s.done ? ' done' : '') + '" data-cidea="' + esc(s.ideaId) + '" title="Post: ' + nm + '">' + nm + '</button>'); }
@@ -2214,16 +2225,24 @@ function graphInit() {
 function graphRefresh() { if (G.canvas) { graphBuild(); graphWake(240); } }
 window.addEventListener('resize', function () { if (G.canvas && document.body.contains(G.canvas)) { graphSize(); graphWake(30); } });
 function postedView() {
-  var cards = POSTS.map(function (p) {
-    var u = 'https://www.instagram.com/p/' + p[0] + '/';
-    return '<div class="pcard">' + coverHtml(u, p[2]) +
-      '<p class="note" style="margin:6px 0 0"><b>' + esc(p[2]) + '</b><br>' + esc(p[1]) + ' · ' + esc(p[3]) + '</p></div>';
+  var list = allPosts();
+  var cards = list.map(function (p) {
+    return '<div class="pcard">' + coverHtml(postUrl(p), p[2]) +
+      '<p class="note" style="margin:6px 0 0"><b>' + esc(p[2]) + '</b><br>' + esc(p[1]) + ' · ' + esc(p[3]) +
+      (p[7] ? ' · <button class="btn x" data-postdel="' + esc(p[7]) + '"' + (DB ? '' : ' disabled') + '>Remove</button>' : '') + '</p></div>';
   }).join('');
-  return mod('Posted so far', '<div class="pgrid">' + cards + '</div>', { live: true, tagText: 'From Instagram', note: 'The latest feed posts, three to a row. Likes and comments live on the Analytics tab.' });
+  var open = slots().filter(function (x) { return !x.done; }).sort(function (a, b) { return String(a.post || '').localeCompare(String(b.post || '')); });
+  var form = '<div class="fields" style="margin-bottom:14px"><div><label>Instagram link</label><input type="text" id="pstlink" placeholder="https://www.instagram.com/p/… or /reel/…"></div>' +
+    '<div><label>Title</label><input type="text" id="psttitle" maxlength="120" placeholder="What the post is called"></div>' +
+    '<div><label>Date</label><input type="date" id="pstdate" value="' + ymd(todayD()) + '"></div>' +
+    '<div><label>Planned idea it was</label><select id="pstslot"><option value="">None</option>' + open.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc((x.name || 'Idea') + (x.post ? ' · ' + x.post : '')) + '</option>'; }).join('') + '</select></div></div>' +
+    '<div class="btnrow"><button class="btn" data-postadd="1"' + (DB ? '' : ' disabled') + '>Add to Posted</button><span class="note" id="pstmsg" style="margin:0" role="status"></span></div>';
+  return mod('Add a post we just made', form, { live: true, tagText: 'Saves to the plan', note: 'Paste the post link and it shows up here and on the calendar right away. Picking the planned idea also ticks it done. Posts listed in data/posts.js appear too.' }) +
+    mod('Posted so far', '<div class="pgrid">' + cards + '</div>', { live: true, tagText: 'From Instagram', note: 'Newest first, three to a row. Likes and comments live on the Analytics tab.' });
 }
 function analyticsView() {
   var link = '';
-  var rows = POSTS.map(function (p) {
+  var rows = allPosts().map(function (p) {
     return '<div class="batch"><b><span>' + esc(p[2]) + '</span><span>' + esc(p[4]) + ' likes</span></b><span class="note">' + esc(p[1]) + ' · ' + esc(p[3]) + ' · ' + esc(p[5]) + ' comments</span></div>';
   }).join('');
   return link + mod('Recent posts', rows, { live: true, tagText: 'From Instagram', note: 'Likes and comments on the latest feed posts.' });
@@ -2690,6 +2709,21 @@ function show() {
   document.getElementById('panel').innerHTML = contentPanel();
   drawerRender(); contentAfter(); railRender();
 }
+document.addEventListener('click', function (e) {
+  var d = e.target.closest('[data-postdel]');
+  if (d) { if (DB) del('items', d.getAttribute('data-postdel')); return; }
+  var b = e.target.closest('[data-postadd]'); if (!b || !DB) return;
+  var msg = document.getElementById('pstmsg'), link = (document.getElementById('pstlink').value || '').trim();
+  var m = /^https:\/\/(?:www\.)?instagram\.com\/(?:[\w.]+\/)?(p|reel|tv)\/([\w-]+)/i.exec(link);
+  if (!m) { msg.textContent = 'Paste an Instagram post or reel link.'; return; }
+  var code = m[2], kind = m[1].toLowerCase() === 'p' ? 'p' : 'reel';
+  if (allPosts().some(function (p) { return p[0] === code; })) { msg.textContent = 'That post is already in Posted.'; return; }
+  var title = (document.getElementById('psttitle').value || '').trim().slice(0, 120) || 'Post', date = document.getElementById('pstdate').value || ymd(todayD());
+  var slot = document.getElementById('pstslot').value;
+  add('items', { kind: 'posted', code: code, igKind: kind, title: title, date: date, type: kind === 'reel' ? 'Reel' : 'Carousel', likes: 0, comments: 0, ideaSlot: slot });
+  if (slot) put('items', slot, { done: true });
+  msg.textContent = 'Added.';
+});
 var PENDING_RENDER = false;
 function render() {
   if (BD.id) { bdSync(); return; }
