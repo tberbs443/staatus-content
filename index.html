@@ -1132,7 +1132,7 @@ var THUMBS = {};
 var IDEAS = window.__IDEAS || [];
 var POSTS = window.__POSTS || [];
 var SECTIONS = [{ name: "Reach", tabs: [["content", "Content"]] }];
-var META = { content: ["Content", "What we post, when, and in what order. One calendar, built from the idea library."] };
+var META = { content: ["Content", ""] };
 
 function tag(t, fill) { return '<span class="tag' + (fill ? ' fill' : '') + '">' + t + '</span>'; }
 function mod(title, body, o) {
@@ -2673,6 +2673,7 @@ function show() {
   document.body.classList.toggle('gal', CT.view === 'gallery');
   document.getElementById('title').textContent = META.content[0];
   document.getElementById('purpose').textContent = META.content[1];
+  document.getElementById('purpose').hidden = !META.content[1];
   document.getElementById('panel').innerHTML = contentPanel();
   drawerRender(); contentAfter(); railRender();
 }
