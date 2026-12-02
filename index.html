@@ -1122,6 +1122,8 @@ body .top .stamp { align-self: flex-end; }
 <script>window.__LOCAL = true;</script>
 <script src="data/ideas-teo.js"></script>
 <script src="data/ideas-conor.js"></script>
+<script src="data/ideas-claude.js"></script>
+<script src="data/idea-edits.js"></script>
 <script src="data/posts.js"></script>
 <script src="data/seed.js"></script>
 <script src="config.js"></script>
@@ -1130,6 +1132,22 @@ body .top .stamp { align-self: flex-end; }
 var LINKS = { analytics: "", instagram: "https://www.instagram.com/staatusstudios" };
 var THUMBS = {};
 var IDEAS = window.__IDEAS || [];
+// archived ideas are hidden everywhere but the list at the bottom of Ideas; revamped ones get their new name or text
+var IDEAS_ARCHIVED = [];
+(function () {
+  var edits = window.__IDEA_EDITS || {}, keep = [];
+  IDEAS.forEach(function (i) {
+    var e = edits[i.id];
+    if (e) {
+      if (e.name) i.name = e.name;
+      if (e.text != null) i.text = e.text;
+      if (e.note) i.revamped = e.note;
+      if (e.archived) { i.status = 'Archived'; i.reason = e.reason || ''; IDEAS_ARCHIVED.push(i); return; }
+    }
+    keep.push(i);
+  });
+  IDEAS = keep;
+})();
 var POSTS = window.__POSTS || [];
 // Posted = the posts listed in data/posts.js plus any added on the Posted tab (saved with the plan, so everyone signed in sees them at once)
 function allPosts() {
@@ -1845,7 +1863,7 @@ function favToggle(code, ideaId) {
 }
 var POST_DAYS = [2, 4, 6];
 var IDEA_BY = {};
-(typeof IDEAS !== 'undefined' ? IDEAS : []).forEach(function (i) { IDEA_BY[i.id] = i; });
+(typeof IDEAS !== 'undefined' ? IDEAS : []).concat(typeof IDEAS_ARCHIVED !== 'undefined' ? IDEAS_ARCHIVED : []).forEach(function (i) { IDEA_BY[i.id] = i; });
 function ymd(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
 function parseYmd(s) { var p = String(s).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
 function addDays(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
@@ -2065,7 +2083,8 @@ function tagsView() {
 }
 function ideasView() {
   var sub = '<div class="seg">' + [['web', 'Web'], ['list', 'List']].map(function (t) { return '<button data-csub="' + t[0] + '" aria-pressed="' + (CT.sub === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>';
-  if (CT.sub === 'list') return sub + filterBar('fl') + '<div class="ideas" id="ideagrid">' + ideaCards() + '</div>';
+  var arch = IDEAS_ARCHIVED.length ? '<details class="archived"><summary>Archived ideas · ' + IDEAS_ARCHIVED.length + '</summary>' + IDEAS_ARCHIVED.map(function (i) { return '<p class="note"><b>' + esc(i.name) + '</b><br>' + esc(i.reason || '') + '</p>'; }).join('') + '</details>' : '';
+  if (CT.sub === 'list') return sub + filterBar('fl') + '<div class="ideas" id="ideagrid">' + ideaCards() + '</div>' + arch;
   return sub + filterBar('fw') +
     '<div class="gwrap"><canvas id="web" aria-label="Web of content ideas linked by theme and collection"></canvas></div>' +
     '<div class="legend"><span><i class="f"></i>Planned</span><span><i class="o"></i>Idea</span><span><i class="sq"></i>Theme or collection</span><span>Drag to move · click an idea to open it · click a theme to filter</span></div>';

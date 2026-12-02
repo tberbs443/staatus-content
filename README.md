@@ -10,7 +10,9 @@ It is a plain static site. There is no server and no database. The page reads sm
 |---|---|---|
 | `data/ideas-teo.js` | Teo | `sync.py` reads Teo's `Brand/Content` notes |
 | `data/ideas-conor.js` | Conor | `sync.py` reads Conor's notes folder |
-| `data/posts.js` | shared | edited by hand: one line per posted Instagram post |
+| `data/ideas-claude.js` | shared | ideas added from the content page itself; `sync.py` never touches it |
+| `data/idea-edits.js` | shared | archived and revamped ideas (hidden or renamed on the page); `sync.py` never touches it |
+| `data/posts.js` | shared | posts added by hand here, plus any added on the Posted tab (those are saved with the plan, not in this file) |
 | `data/seed.js` | shared | starting plan items, loaded only for a browser that has none yet |
 
 Each person writes only their own `ideas-<name>.js`, so nobody overwrites anyone else. The page loads every one and merges them.
@@ -29,7 +31,7 @@ The site updates about a minute later.
 
 ## Adding a posted post
 
-Open `data/posts.js` and add a line at the top of the list:
+Easiest: open the Posted tab, paste the post's Instagram link, and press Add. It shows up in Posted and on the calendar at once (when signed in; otherwise it is saved in this browser). To list one for everyone with no sign-in, open `data/posts.js` and add a line at the top of the list:
 `['<Instagram shortcode>', '2026-12-10', 'Title', 'Carousel', likes, comments],`
 The shortcode is the part after `/p/` in the post's link.
 
