@@ -2242,8 +2242,8 @@ function contentPanel() {
 }
 function contentAfter() { graphInit(); dayModalRender(); igProcess(); galleryInit(); }
 // ---------- Gallery: two endless rows of every saved video, drifting to the right ----------
-CT.gth = []; CT.gfav = false;
-var GL = { stage: null, nodes: {}, dead: {}, rows: [[], []], offset: 0, vel: 0, raf: 0, last: 0, paused: false, down: null, dragged: false, sig: '', w: 0, cw: 0, ch: 0, gap: 0 };
+CT.gth = []; CT.gfav = false; CT.gkind = ''; CT.gmicro = '';
+var GL = { stage: null, nodes: {}, dead: {}, rows: [[], [], [], []], offset: 0, vel: 0, raf: 0, last: 0, paused: false, down: null, dragged: false, sig: '', w: 0, cw: 0, ch: 0, gap: 0 };
 try { GL.paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { }
 var GL_SPEED = 24, GL_ORDER = null;
 function galleryAll() {
@@ -2256,13 +2256,16 @@ function galleryAll() {
       c.ids.push(i.id);
     });
   });
-  list.forEach(function (c) { c.themes = galleryThemes(c); });
+  list.forEach(function (c) { c.themes = galleryThemes(c); c.micro = galleryMicro(c); });
   // one shuffle per visit, so notes with similar names don't sit in a clump
   if (!GL_ORDER) { GL_ORDER = {}; list.forEach(function (c) { GL_ORDER[c.code] = Math.random(); }); }
   return list.sort(function (a, b) { return (GL_ORDER[a.code] || 0) - (GL_ORDER[b.code] || 0); });
 }
 // a video saved in two notes carries both notes' themes
 function galleryThemes(c) { var out = []; c.ids.forEach(function (id) { (IDEA_BY[id] ? IDEA_BY[id].themes : []).forEach(function (t) { if (out.indexOf(t) < 0) out.push(t); }); }); return out; }
+// the micro themes of a video's notes, for the micro-theme dropdown
+function galleryMicro(c) { var out = []; c.ids.forEach(function (id) { (IDEA_BY[id] ? IDEA_BY[id].micro : []).forEach(function (t) { if (out.indexOf(t) < 0) out.push(t); }); }); return out; }
+function galleryKindOf(c) { return c.kind === 'reel' || c.kind === 'tv' ? 'reel' : 'carousel'; }
 function galleryHearts() {
   [].forEach.call(document.querySelectorAll('.gheart'), function (h) { var f = isFav(h.getAttribute('data-fav')); h.setAttribute('aria-pressed', f); h.textContent = f ? '♥' : '♡'; });
   var fp = document.querySelector('[data-gfav]'); if (fp) fp.textContent = '♥ Favorites · ' + galleryAll().filter(function (c) { return isFav(c.code); }).length;
@@ -2274,11 +2277,12 @@ function galleryCounts() {
 }
 function galleryList() {
   return galleryAll().filter(function (c) {
-    c.themes = galleryThemes(c);
-    return (!CT.gfav || isFav(c.code)) && (!CT.gth.length || CT.gth.some(function (t) { return c.themes.indexOf(t) >= 0; }));
+    c.themes = galleryThemes(c); c.micro = galleryMicro(c);
+    return (!CT.gfav || isFav(c.code)) && (!CT.gth.length || CT.gth.some(function (t) { return c.themes.indexOf(t) >= 0; })) &&
+      (!CT.gmicro || c.micro.indexOf(CT.gmicro) >= 0) && (!CT.gkind || galleryKindOf(c) === CT.gkind);
   });
 }
-function gallerySig() { return CT.gth.slice().sort().join('|') + (CT.gfav ? '|fav' : '') + '#' + galleryList().map(function (c) { return c.code; }).join(','); }
+function gallerySig() { return CT.gth.slice().sort().join('|') + (CT.gfav ? '|fav' : '') + '|' + CT.gkind + '|' + CT.gmicro + '#' + galleryList().map(function (c) { return c.code; }).join(','); }
 function galleryView() {
   var all = galleryAll(), list = galleryList(), noVideo = IDEAS.filter(function (i) { return !i.refs.length; }).length;
   var pill = function (val, label, on) { return '<button class="pill" data-gth="' + esc(val) + '" aria-pressed="' + on + '">' + esc(label) + '</button>'; };
@@ -2287,7 +2291,16 @@ function galleryView() {
     var n = all.filter(function (c) { return c.themes.indexOf(t) >= 0; }).length;
     return pill(t, t + ' · ' + n, CT.gth.indexOf(t) >= 0);
   }).join('');
+  var kinds = [['', 'All formats'], ['carousel', 'Carousel'], ['reel', 'Reel']].map(function (k) {
+    var n = k[0] ? all.filter(function (c) { return galleryKindOf(c) === k[0]; }).length : all.length;
+    return '<button class="pill" data-gkind="' + k[0] + '" aria-pressed="' + (CT.gkind === k[0]) + '">' + k[1] + ' · ' + n + '</button>';
+  }).join('');
+  var micros = {}; all.forEach(function (c) { c.micro.forEach(function (m) { micros[m] = (micros[m] || 0) + 1; }); });
+  var microSel = '<select data-gmicro="1" aria-label="Micro-theme"><option value="">Any micro-theme</option>' + Object.keys(micros).sort().map(function (m) {
+    return '<option value="' + esc(m) + '"' + (CT.gmicro === m ? ' selected' : '') + '>' + esc(m) + ' · ' + micros[m] + '</option>';
+  }).join('') + '</select>';
   return '<div class="filters gfilters">' + pills + '</div>' +
+    '<div class="filters gfilters2">' + kinds + microSel + '</div>' +
     '<div class="gbar"><span class="note">' + list.length + (list.length === 1 ? ' video' : ' videos') + (list.length < 8 ? ' · tap one to open it</span>' : ' · swipe or scroll sideways · tap one to open it</span><button class="btn" data-gpause="1" aria-pressed="' + GL.paused + '">' + (GL.paused ? 'Play' : 'Pause') + '</button>') + '</div>' +
     (list.length ? '<div class="gstage" id="gstage" tabindex="0" aria-label="Gallery of content ideas. Use the left and right arrow keys to move."></div>' : '<p class="note">' + (CT.gfav ? (favN ? 'None of your favorites have these themes.' : 'No favorites yet. Tap a heart on any video.') : 'No videos have these themes yet.') + '</p>') +
     (noVideo ? '<p class="note">' + noVideo + ' ideas have no video link, so they are not in the gallery.</p>' : '');
@@ -2296,13 +2309,11 @@ function gallerySize() {
   var st = GL.stage; if (!st) return;
   var w = st.clientWidth, small = w < 600;
   GL.gap = small ? 10 : 24;
-  // size the cards so both rows fit on one screen under the filters
-  var top = st.getBoundingClientRect().top + window.scrollY;
-  var ch = Math.min(420, Math.max(190, Math.floor((window.innerHeight - top - 14 - GL.gap) / 2)));
-  if (small) ch = Math.min(ch, Math.floor(w * 0.58 * 1.25));
+  // four rows: each card stays a comfortable size and the page scrolls down through the rows
+  var ch = small ? Math.min(230, Math.floor(w * 0.58 * 1.25)) : 240;
   var changed = ch !== GL.ch;
   GL.w = w; GL.ch = ch; GL.cw = Math.round(ch * 0.8);
-  st.style.height = (ch * 2 + GL.gap) + 'px';
+  st.style.height = (ch * 4 + GL.gap * 3) + 'px';
   if (changed) galleryClear();
 }
 function galleryClear() { for (var k in GL.nodes) GL.nodes[k].el.remove(); GL.nodes = {}; }
@@ -2348,9 +2359,9 @@ function galleryDraw() {
     st.style.height = (Math.ceil(GL.rows[0].length / across) * (GL.ch + GL.gap) - GL.gap) + 'px';
     return;
   }
-  for (var r = 0; r < 2; r++) {
+  for (var r = 0; r < 4; r++) {
     var list = GL.rows[r], len = list.length; if (!len) continue;
-    var base = GL.offset + (r ? -pitch / 2 : 0);
+    var base = GL.offset + (r % 2 ? -pitch / 2 : 0);
     // build a little before a card comes into view (more on the left, where new ones drift in from)
     var k0 = Math.floor((-pitch * 2 - base) / pitch), k1 = Math.ceil((GL.w + pitch - base) / pitch);
     for (var k = k0; k <= k1; k++) {
@@ -2379,7 +2390,7 @@ function galleryInit() {
   var list = galleryList();
   GL.stage = st; GL.nodes = {}; GL.vel = 0; GL.down = null; GL.sig = gallerySig();
   GL.still = list.length < 8;
-  GL.rows = GL.still ? [list, []] : [list.filter(function (c, n) { return n % 2 === 0; }), list.filter(function (c, n) { return n % 2 === 1; })];
+  GL.rows = GL.still ? [list, [], [], []] : [0, 1, 2, 3].map(function (r) { return list.filter(function (c, n) { return n % 4 === r; }); });
   gallerySize();
   st.addEventListener('pointerdown', function (e) {
     if (e.button || e.target.closest('.gheart')) return;
@@ -2532,6 +2543,7 @@ function drawerRender() {
 document.addEventListener('click', function (e) {
   var t = e.target, b;
   if ((b = t.closest('[data-gth]'))) { var gth = b.getAttribute('data-gth'), gi = CT.gth.indexOf(gth); if (!gth) CT.gth = []; else if (gi >= 0) CT.gth.splice(gi, 1); else CT.gth.push(gth); GL.offset = 0; var sx = (document.querySelector('.gfilters') || {}).scrollLeft || 0; show(); var gf = document.querySelector('.gfilters'); if (gf) gf.scrollLeft = sx; return; }
+  if ((b = t.closest('[data-gkind]'))) { CT.gkind = b.getAttribute('data-gkind'); GL.offset = 0; show(); return; }
   if ((b = t.closest('[data-gpause]'))) { GL.paused = !GL.paused; b.textContent = GL.paused ? 'Play' : 'Pause'; b.setAttribute('aria-pressed', GL.paused); return; }
   if ((b = t.closest('[data-bd]'))) { if (!b.disabled) bdButton(b.getAttribute('data-bd')); return; }
   if ((b = t.closest('[data-mbclose]'))) { MB.view = null; mbShow(); return; }
@@ -2611,6 +2623,7 @@ document.addEventListener('input', function (e) {
   if (id === 'cq-fw') { CT.fw.q = e.target.value; graphRefresh(); }
 });
 document.addEventListener('change', function (e) {
+  if (e.target.matches && e.target.matches('[data-gmicro]')) { CT.gmicro = e.target.value; GL.offset = 0; show(); return; }
   var t = e.target, f = t.getAttribute && t.getAttribute('data-cf');
   var note = t.getAttribute && t.getAttribute('data-dnote');
   if (note) { if (DB && t.value.trim()) { t.defaultValue = t.value.trim(); put('items', note, { text: t.value.trim() }); } else t.value = t.defaultValue; return; }
