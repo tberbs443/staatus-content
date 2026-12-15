@@ -1148,6 +1148,7 @@ body .mcard .pill { min-height: 22px; padding: 2px 7px; font-size: 10.5px; line-
 .mactions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; }
 .mbadge-ok { font-weight: 600; }
 .mwho { border: 1px solid var(--g-stroke-strong, var(--line)); border-radius: 999px; padding: 1px 8px; font-weight: 600; color: var(--fg); }
+.mcoll { border: 1px solid var(--g-stroke, var(--line)); border-radius: 999px; padding: 1px 8px; color: var(--g-text-soft, var(--mute)); }
 @media (max-width: 600px) { .mcard { padding: 12px 10px; } }
 </style>
 <div class="shell" id="hq-shell">
@@ -1490,7 +1491,7 @@ var CT = {
   view: 'plan', sub: 'web', month: null, day: null, open: null, ref: 0,
   fw: { theme: [], micro: '', loc: '', coll: '', q: '' },
   fl: { theme: [], micro: '', loc: '', coll: '', q: '' },
-  tag: 'Untagged', mth: '', mstat: 'inbox', mwho: '', pkind: '', tg: { micro: false, loc: false, notes: false }, tmsg: ''
+  tag: 'Untagged', mth: '', mstat: 'inbox', mwho: '', mcoll: '', pkind: '', tg: { micro: false, loc: false, notes: false }, tmsg: ''
 };
 var MS = { open: {}, micro: {}, loc: {}, sig: '' };
 // ---------- favorites and tags ----------
@@ -2352,12 +2353,13 @@ function museIdeas(stat) {
 function museFiltered() {
   return museIdeas(CT.mstat).filter(function (i) {
     if (CT.mwho && String(i.author || '').toLowerCase() !== CT.mwho) return false;
+    if (CT.mcoll && (i.collection || []).indexOf(CT.mcoll) < 0) return false;
     if (!CT.mth) return true;
     if (CT.mth === '__untagged__') return !i.themes.length;
     return i.themes.indexOf(CT.mth) >= 0;
   });
 }
-function museSig() { return CT.mstat + '|' + CT.mwho + '|' + CT.mth + '|' + museFiltered().map(function (i) { return i.id + ':' + (i.museStatus || 'inbox'); }).join(','); }
+function museSig() { return CT.mstat + '|' + CT.mwho + '|' + CT.mcoll + '|' + CT.mth + '|' + museFiltered().map(function (i) { return i.id + ':' + (i.museStatus || 'inbox'); }).join(','); }
 function museTagsHtml(i) {
   var pill = function (field, val, label, on, cls) {
     return '<button class="pill' + (cls ? ' ' + cls : '') + '" data-mtag="' + field + '" data-mid="' + esc(i.id) + '" data-mval="' + esc(val) + '" aria-pressed="' + on + '"' + (label !== val ? ' title="' + esc(val) + '"' : '') + '>' + esc(label) + '</button>';
@@ -2420,13 +2422,14 @@ function museCardHtml(i) {
   var media = museMediaHtml(i);
   var who = ideaWho(i);
   var whoBadge = who ? '<span class="mwho">From ' + esc(who) + '</span>' : '';
+  var collBadges = (i.collection || []).filter(function (c) { return c && c !== 'Any'; }).map(function (c) { return '<span class="mcoll">' + esc(c) + '</span>'; }).join('');
   var meta = [i.account, i.date].filter(Boolean).map(esc).join(' · ');
   var igLink = u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">Open on IG ↗</a>' : '';
   var metaParts = [meta, igLink].filter(Boolean).join(' · ');
   return '<article class="mcard" data-mid="' + esc(i.id) + '">' +
     '<div class="mbody">' +
       '<div class="mhead"><h3><button class="mlink" data-cidea="' + esc(i.id) + '">' + esc(i.name) + '</button></h3>' +
-      '<div class="mmeta">' + whoBadge + (metaParts ? '<span>' + metaParts + '</span>' : '') + '<button class="pill" data-cidea="' + esc(i.id) + '">Details</button></div></div>' +
+      '<div class="mmeta">' + whoBadge + collBadges + (metaParts ? '<span>' + metaParts + '</span>' : '') + '<button class="pill" data-cidea="' + esc(i.id) + '">Details</button></div></div>' +
       '<div class="mtags" data-mtags="' + esc(i.id) + '">' + museTagsHtml(i) + '</div>' +
     '</div>' +
     '<div class="mmedia">' + media + '</div></article>';
@@ -2451,7 +2454,11 @@ function museSyncTags() {
     b.setAttribute('aria-pressed', CT.mwho === w);
     b.textContent = w === 'teo' ? 'From Teo · ' + (wc.teo || 0) : w === 'conor' ? 'From Conor · ' + (wc.conor || 0) : 'All savers · ' + curList.length;
   });
-  var byWho = CT.mwho ? curList.filter(function (i) { return String(i.author || '').toLowerCase() === CT.mwho; }) : curList;
+  var byWho = curList.filter(function (i) {
+    if (CT.mwho && String(i.author || '').toLowerCase() !== CT.mwho) return false;
+    if (CT.mcoll && (i.collection || []).indexOf(CT.mcoll) < 0) return false;
+    return true;
+  });
   var counts = {}, untagged = 0;
   byWho.forEach(function (i) { if (!i.themes.length) untagged++; i.themes.forEach(function (t) { counts[t] = (counts[t] || 0) + 1; }); });
   [].forEach.call(document.querySelectorAll('[data-mth]'), function (b) {
@@ -2477,7 +2484,19 @@ function museView() {
     [['', 'All savers · ' + curList.length], ['teo', 'From Teo · ' + (wc.teo || 0)], ['conor', 'From Conor · ' + (wc.conor || 0)]].filter(function (p, idx) { return idx === 0 || wc[p[0]] > 0 || CT.mwho === p[0]; }).map(function (p) {
       return '<button class="pill" data-mwho="' + p[0] + '" aria-pressed="' + (CT.mwho === p[0]) + '">' + p[1] + '</button>';
     }).join('') + '</div>' : '';
-  var byWho = CT.mwho ? curList.filter(function (i) { return String(i.author || '').toLowerCase() === CT.mwho; }) : curList;
+  var colCounts = {};
+  curList.forEach(function (i) {
+    if (CT.mwho && String(i.author || '').toLowerCase() !== CT.mwho) return;
+    (i.collection || []).forEach(function (c) { if (c && c !== 'Any') colCounts[c] = (colCounts[c] || 0) + 1; });
+  });
+  var colNames = Object.keys(colCounts).sort(function (a, b) { return colCounts[b] - colCounts[a] || a.localeCompare(b); });
+  var collSel = colNames.length ? '<select data-mcoll="1" aria-label="Saved collection"><option value="">All collections</option>' +
+    colNames.map(function (c) { return '<option value="' + esc(c) + '"' + (CT.mcoll === c ? ' selected' : '') + '>' + esc(c) + ' · ' + colCounts[c] + '</option>'; }).join('') + '</select>' : '';
+  var byWho = curList.filter(function (i) {
+    if (CT.mwho && String(i.author || '').toLowerCase() !== CT.mwho) return false;
+    if (CT.mcoll && (i.collection || []).indexOf(CT.mcoll) < 0) return false;
+    return true;
+  });
   var counts = {}, untagged = 0, themeList = [];
   byWho.forEach(function (i) { if (!i.themes.length) untagged++; i.themes.forEach(function (t) { if (!counts[t]) themeList.push(t); counts[t] = (counts[t] || 0) + 1; }); });
   var pills = '<button class="pill" data-mth="" aria-pressed="' + (!CT.mth) + '">All themes · ' + byWho.length + '</button>' +
@@ -2490,7 +2509,7 @@ function museView() {
   var emptyMsg = CT.mstat === 'inbox' ? '<p class="note mnote">All caught up — every Muse idea has been reviewed. Check <b>Good to go</b> or <b>Skipped</b> above anytime.</p>'
     : '<p class="note mnote">No Muse ideas match this filter.</p>';
   var cards = list.length ? list.map(museCardHtml).join('') : emptyMsg;
-  return '<div class="filters mfilters">' + statPills + '</div>' + whoPills +
+  return '<div class="filters mfilters">' + statPills + collSel + '</div>' + whoPills +
     (curList.length ? '<div class="filters mfilters">' + pills + '</div>' : '') +
     '<div class="mgrid" id="musegrid">' + cards + '</div>' + syncNote;
 }
@@ -2504,7 +2523,7 @@ function contentPanel() {
 }
 function contentAfter() { graphInit(); dayModalRender(); igProcess(); galleryInit(); }
 // ---------- Gallery: drifting rows of organized videos + placeholder section for untagged ----------
-CT.gth = []; CT.gfav = false; CT.gkind = ''; CT.gmicro = ''; CT.gsec = 'organized';
+CT.gth = []; CT.gfav = false; CT.gkind = ''; CT.gmicro = ''; CT.gcoll = ''; CT.gsec = 'organized';
 var GL = { stage: null, nodes: {}, dead: {}, rows: [[], [], [], []], offset: 0, vel: 0, raf: 0, last: 0, paused: false, down: null, dragged: false, sig: '', w: 0, cw: 0, ch: 0, gap: 0 };
 try { GL.paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { }
 var GL_SPEED = 24, GL_ORDER = null;
@@ -2514,11 +2533,11 @@ function galleryRawAll() {
     i.refs.forEach(function (u) {
       var m = /^https:\/\/www\.instagram\.com\/(?:[\w.]+\/)?(p|reel|tv)\/([\w-]+)/.exec(u); if (!m) return;
       var c = by[m[2]];
-      if (!c) { c = by[m[2]] = { code: m[2], kind: m[1], id: i.id, ids: [], ref: i.refs.indexOf(u), name: i.name, themes: [], micro: [] }; list.push(c); }
+      if (!c) { c = by[m[2]] = { code: m[2], kind: m[1], id: i.id, ids: [], ref: i.refs.indexOf(u), name: i.name, themes: [], micro: [], collections: [] }; list.push(c); }
       c.ids.push(i.id);
     });
   });
-  list.forEach(function (c) { c.themes = galleryThemes(c); c.micro = galleryMicro(c); c.hasTags = !!(c.themes.length || c.micro.length); });
+  list.forEach(function (c) { c.themes = galleryField(c, 'themes'); c.micro = galleryField(c, 'micro'); c.collections = galleryField(c, 'collection'); c.hasTags = !!(c.themes.length || c.micro.length); });
   // one shuffle per visit, so notes with similar names don't sit in a clump
   if (!GL_ORDER) { GL_ORDER = {}; list.forEach(function (c) { GL_ORDER[c.code] = Math.random(); }); }
   return list.sort(function (a, b) { return (GL_ORDER[a.code] || 0) - (GL_ORDER[b.code] || 0); });
@@ -2527,10 +2546,11 @@ function galleryAll(sec) {
   var target = sec === undefined ? CT.gsec : sec;
   return galleryRawAll().filter(function (c) { return target === 'untagged' ? !c.hasTags : c.hasTags; });
 }
-// a video saved in two notes carries both notes' themes
-function galleryThemes(c) { var out = []; c.ids.forEach(function (id) { (IDEA_BY[id] ? IDEA_BY[id].themes : []).forEach(function (t) { if (out.indexOf(t) < 0) out.push(t); }); }); return out; }
-// the micro themes of a video's notes
-function galleryMicro(c) { var out = []; c.ids.forEach(function (id) { (IDEA_BY[id] ? IDEA_BY[id].micro : []).forEach(function (t) { if (out.indexOf(t) < 0) out.push(t); }); }); return out; }
+// a video saved in two notes carries both notes' fields
+function galleryField(c, field) { var out = []; c.ids.forEach(function (id) { (IDEA_BY[id] && IDEA_BY[id][field] ? IDEA_BY[id][field] : []).forEach(function (v) { if (v && v !== 'Any' && out.indexOf(v) < 0) out.push(v); }); }); return out; }
+function galleryThemes(c) { return galleryField(c, 'themes'); }
+function galleryMicro(c) { return galleryField(c, 'micro'); }
+function galleryColls(c) { return galleryField(c, 'collection'); }
 function galleryKindOf(c) { return c.kind === 'reel' || c.kind === 'tv' ? 'reel' : 'carousel'; }
 function galleryHearts() {
   [].forEach.call(document.querySelectorAll('.gheart'), function (h) { var f = isFav(h.getAttribute('data-fav')); h.setAttribute('aria-pressed', f); h.textContent = f ? '♥' : '♡'; });
@@ -2553,10 +2573,11 @@ function galleryList() {
     if (CT.gkind && galleryKindOf(c) !== CT.gkind) return false;
     if (untagged) return true;
     return (!CT.gth.length || CT.gth.some(function (t) { return c.themes.indexOf(t) >= 0; })) &&
+      (!CT.gcoll || c.collections.indexOf(CT.gcoll) >= 0) &&
       (!CT.gmicro || c.micro.indexOf(CT.gmicro) >= 0);
   });
 }
-function gallerySig() { return CT.gsec + '|' + CT.gth.slice().sort().join('|') + (CT.gfav ? '|fav' : '') + '|' + CT.gkind + '|' + CT.gmicro + '#' + galleryList().map(function (c) { return c.code; }).join(','); }
+function gallerySig() { return CT.gsec + '|' + CT.gth.slice().sort().join('|') + '|' + CT.gcoll + (CT.gfav ? '|fav' : '') + '|' + CT.gkind + '|' + CT.gmicro + '#' + galleryList().map(function (c) { return c.code; }).join(','); }
 function galleryView() {
   var raw = galleryRawAll(), org = raw.filter(function (c) { return c.hasTags; }), untag = raw.filter(function (c) { return !c.hasTags; });
   var all = CT.gsec === 'untagged' ? untag : org, list = galleryList();
@@ -2575,6 +2596,12 @@ function galleryView() {
       var n = org.filter(function (c) { return c.themes.indexOf(t) >= 0; }).length;
       return '<option value="' + esc(t) + '"' + (curTh === t ? ' selected' : '') + '>' + esc(t) + ' · ' + n + '</option>';
     }).join('') + '</select>' : '';
+  var colCounts = {}; org.forEach(function (c) { c.collections.forEach(function (cl) { colCounts[cl] = (colCounts[cl] || 0) + 1; }); });
+  var colNames = Object.keys(colCounts).sort(function (a, b) { return colCounts[b] - colCounts[a] || a.localeCompare(b); });
+  var collSel = (CT.gsec === 'organized' && colNames.length) ? '<select data-gcoll="1" aria-label="Saved collection">' +
+    '<option value="">All collections</option>' + colNames.map(function (cl) {
+      return '<option value="' + esc(cl) + '"' + (CT.gcoll === cl ? ' selected' : '') + '>' + esc(cl) + ' · ' + colCounts[cl] + '</option>';
+    }).join('') + '</select>' : '';
   var micros = {}; org.forEach(function (c) { c.micro.forEach(function (m) { micros[m] = (micros[m] || 0) + 1; }); });
   var microNames = Object.keys(micros).sort(function (a, b) { return micros[b] - micros[a] || a.localeCompare(b); });
   var microBar = CT.gsec === 'organized' ? '<div class="filters gfilters">' +
@@ -2584,7 +2611,7 @@ function galleryView() {
       return '<button class="pill" data-gmicro-pill="' + esc(m) + '" aria-pressed="' + (CT.gmicro === m) + '"' + (lbl !== m ? ' title="' + esc(m) + '"' : '') + '>' + esc(lbl) + ' · ' + micros[m] + '</button>';
     }).join('') + '</div>' : '';
   var notice = CT.gsec === 'untagged' ? '<p class="gplaceholder">Placeholder section: these ' + untag.length + ' saved videos still need micro-themes or themes. Tap any video to tag it and move it into Organized.</p>' : '';
-  return '<div class="filters gfilters2">' + secPills + favBtn + kinds + themeSel + '</div>' +
+  return '<div class="filters gfilters2">' + secPills + favBtn + kinds + collSel + themeSel + '</div>' +
     microBar + notice +
     '<div class="gbar"><span class="note">' + list.length + (list.length === 1 ? ' video' : ' videos') + (list.length < 8 ? ' · tap one to open it</span>' : ' · swipe or scroll sideways · tap one to open it</span><button class="btn" data-gpause="1" aria-pressed="' + GL.paused + '">' + (GL.paused ? 'Play' : 'Pause') + '</button>') + '</div>' +
     (list.length ? '<div class="gstage" id="gstage" tabindex="0" aria-label="Gallery of content ideas. Use the left and right arrow keys to move."></div>' : '<p class="note">' + (CT.gfav ? (favN ? 'None of your favorites match these filters.' : 'No favorites yet. Tap a heart on any video.') : 'No videos match these filters yet.') + '</p>') +
@@ -2860,7 +2887,7 @@ document.addEventListener('click', function (e) {
   if ((b = t.closest('[data-cview]'))) { CT.view = b.getAttribute('data-cview'); show(); return; }
   if ((b = t.closest('[data-mth]'))) { CT.mth = b.getAttribute('data-mth'); show(); return; }
   if ((b = t.closest('[data-mwho]'))) { CT.mwho = b.getAttribute('data-mwho'); CT.mth = ''; show(); return; }
-  if ((b = t.closest('[data-mstat]'))) { CT.mstat = b.getAttribute('data-mstat'); CT.mwho = ''; CT.mth = ''; show(); return; }
+  if ((b = t.closest('[data-mstat]'))) { CT.mstat = b.getAttribute('data-mstat'); CT.mwho = ''; CT.mcoll = ''; CT.mth = ''; show(); return; }
   if ((b = t.closest('[data-mstatset]'))) {
     var ms = b.getAttribute('data-mstatset'), mi0 = IDEA_BY[b.getAttribute('data-mid')];
     if (mi0) { var nxt0 = (mi0.museStatus || 'inbox') === ms ? 'inbox' : ms; tagSave(mi0, 'museStatus', nxt0); }
@@ -2948,6 +2975,8 @@ document.addEventListener('input', function (e) {
   if (id === 'cq-fw') { CT.fw.q = e.target.value; graphRefresh(); }
 });
 document.addEventListener('change', function (e) {
+  if (e.target.matches && e.target.matches('[data-mcoll]')) { CT.mcoll = e.target.value; CT.mth = ''; show(); return; }
+  if (e.target.matches && e.target.matches('[data-gcoll]')) { CT.gcoll = e.target.value; GL.offset = 0; show(); return; }
   if (e.target.matches && e.target.matches('[data-gthsel]')) { CT.gth = e.target.value ? [e.target.value] : []; GL.offset = 0; show(); return; }
   if (e.target.matches && e.target.matches('[data-gmicro]')) { CT.gmicro = e.target.value; GL.offset = 0; show(); return; }
   var t = e.target, f = t.getAttribute && t.getAttribute('data-cf');

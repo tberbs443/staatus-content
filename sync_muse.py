@@ -34,11 +34,32 @@ ALIASES = {
     'phone / computer': 'On my PhoneORComputer',
     'on my phone/computer': 'On my PhoneORComputer',
     'a location we need to find': 'A Location We Need To Find',
+    'ad ideas': 'Ad Ideas',
+    'ad idea': 'Ad Ideas',
+}
+
+COLL_ALIASES = {
+    'staatus content ideas': 'STAATUS Content Ideas',
+    'for posts': 'For posts',
+    'ugcs????': 'UGCs',
+    'ugcs': 'UGCs',
+    'ugc': 'UGCs',
+    'ad ideas': 'Ad Ideas',
+    'product shots': 'Product Shots',
+    'a new raw hope for what we wanna do': 'New Raw Hope',
+    'new raw hope': 'New Raw Hope',
+    'inspo': 'Inspo',
+}
+
+COLL_MICRO = {
+    'UGCs': 'UGC',
+    'Ad Ideas': 'Ad Ideas',
+    'Product Shots': 'Product Pictures',
 }
 
 FIELD_RE = re.compile(
     r'^(?:[-*]\s+)?(?:\*\*)?(TITLE|SOURCE|ACCOUNT|VISUAL\s*&\s*AUDIO\s*BREAKDOWN|'
-    r'THEMES|MICRO-THEMES|NEW\s+MICRO-THEME\s+SUGGESTION|LOCATION)(?:\*\*)?\s*:\s*(.*)$',
+    r'THEMES|MICRO-THEMES|NEW\s+MICRO-THEME\s+SUGGESTION|LOCATION|COLLECTION)(?:\*\*)?\s*:\s*(.*)$',
     re.I,
 )
 
@@ -56,20 +77,20 @@ def shortcode_of(u):
     return m.group(1) if m else ''
 
 
-def norm_tag(val):
+def norm_tag(val, aliases=ALIASES):
     v = re.sub(r'[\[\]"\n\r|]', '', val).strip()
     if not v:
         return ''
     low = v.lower()
     if low == 'none' or low.startswith('none ') or low.startswith('none—') or low in ('n/a', '-', '—'):
         return ''
-    return ALIASES.get(low, v)
+    return aliases.get(low, v)
 
 
-def split_tags(raw):
+def split_tags(raw, aliases=ALIASES):
     out = []
     for part in re.split(r'\s*,\s*', raw or ''):
-        t = norm_tag(part)
+        t = norm_tag(part, aliases=aliases)
         if t and t not in out:
             out.append(t)
     return out
@@ -121,6 +142,13 @@ def parse_entries(text, filename):
         themes = split_tags(b.get('THEMES', ''))
         micro = split_tags(b.get('MICRO-THEMES', ''))
         loc = split_tags(b.get('LOCATION', ''))
+        colls = split_tags(b.get('COLLECTION', ''), aliases=COLL_ALIASES)
+        if not colls:
+            colls = ['STAATUS Content Ideas'] if filename == '2026-12-14-teo.md' else ['Any']
+        for cname in colls:
+            mapped = COLL_MICRO.get(cname)
+            if mapped and mapped not in micro:
+                micro.append(mapped)
         sugg_raw = norm_tag(b.get('NEW MICRO-THEME SUGGESTION', ''))
         sugg, sugg_note = ('', '')
         if sugg_raw:
@@ -144,7 +172,7 @@ def parse_entries(text, filename):
             'micro': micro,
             'status': 'Idea',
             'location': loc,
-            'collection': ['Any'],
+            'collection': colls,
             'refs': links[:4],
             'other': other[:2],
             'text': breakdown[:1200],
