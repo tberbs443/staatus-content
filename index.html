@@ -1104,6 +1104,34 @@ body .top .stamp { align-self: flex-end; }
 #daymodal .dtext { font-size: 13px; line-height: 1.25; margin: 3px 0 0; max-height: 2.5em; overflow: hidden; opacity: .75; }
 #daymodal .cover.wide, #daymodal .instagram-media { max-width: 360px !important; min-width: 0 !important; }
 .ideas { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+body.gal #purpose, body.muse-tab #purpose{display:none}
+body.muse-tab .top{padding-bottom:10px;margin-bottom:12px}
+body.muse-tab .seg{margin:0 auto 10px}
+.mfilters { justify-content: center; margin-bottom: 10px; gap: 6px; }
+.mnote { text-align: center; margin: 14px 0 0; font-size: 12px; }
+.mgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 740px)); justify-content: center; gap: 18px; align-items: start; }
+.mcard { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 14px 16px; border: 1px solid var(--g-stroke, var(--line)); border-radius: var(--g-radius, 20px); background: var(--g-glass, transparent); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); }
+.mbody { width: 100%; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 7px; }
+.mhead { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; }
+.mhead h3 { margin: 0; font-size: 17px; line-height: 1.2; letter-spacing: -0.02em; }
+.mlink { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: center; cursor: pointer; }
+.mlink:hover { text-decoration: underline; }
+.mmeta { font-size: 12px; color: var(--g-text-soft, var(--mute)); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; }
+body .mcard .mmeta .pill { min-height: 20px; padding: 1px 7px; font-size: 10.5px; }
+.mtags { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.msec { width: 100%; }
+.msec .lab { margin: 0 0 2px; text-align: center; font-size: 10.5px; }
+.mpills { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; justify-content: center; }
+.mnewrow { display: flex; gap: 6px; justify-content: center; align-items: center; width: 100%; margin-top: 6px; }
+.mnewrow input { width: min(210px, 65%); min-height: 26px !important; padding: 2px 8px; font-size: 11.5px !important; }
+body .mcard .pill { min-height: 22px; padding: 2px 7px; font-size: 10.5px; line-height: 1.15; }
+.msugg { border-style: dashed; }
+.mmedia { width: 100%; min-width: 0; display: flex; justify-content: center; }
+.mmedia .instagram-media, .mmedia .cover { margin: 0 auto !important; }
+.mcover { position: relative; display: inline-block; max-width: 100%; border-radius: 12px; overflow: hidden; border: 1px solid var(--g-stroke, var(--line)); background: #000; text-decoration: none; color: #fff; }
+.mcover img { display: block; width: auto; height: auto; max-width: 100%; max-height: 440px; }
+.mcover .mplay { position: absolute; left: 0; right: 0; bottom: 0; padding: 7px 10px; background: rgba(10, 16, 26, 0.84); color: #ffffe8; font-family: var(--g-hand, sans-serif); font-size: 12px; text-align: center; }
+@media (max-width: 600px) { .mcard { padding: 12px 10px; } }
 </style>
 <div class="shell" id="hq-shell">
   
@@ -1124,6 +1152,8 @@ body .top .stamp { align-self: flex-end; }
 <script src="data/ideas-conor.js"></script>
 <script src="data/ideas-claude.js"></script>
 <script src="data/idea-edits.js"></script>
+<script src="data/ideas-muse.js"></script>
+<script src="data/thumbs-muse.js"></script>
 <script src="data/posts.js"></script>
 <script src="data/seed.js"></script>
 <script src="config.js"></script>
@@ -1438,8 +1468,9 @@ var CT = {
   view: 'plan', sub: 'web', month: null, day: null, open: null, ref: 0,
   fw: { theme: [], loc: '', coll: '', q: '' },
   fl: { theme: [], loc: '', coll: '', q: '' },
-  tag: 'Untagged', tg: { micro: false, loc: false, notes: false }, tmsg: ''
+  tag: 'Untagged', mth: '', tg: { micro: false, loc: false, notes: false }, tmsg: ''
 };
+var MS = { micro: {}, loc: {}, sig: '' };
 // ---------- favorites and tags ----------
 var FIELDS_T = ['themes', 'micro', 'location', 'text'];
 var IDEA_ORIG = {};
@@ -2270,12 +2301,113 @@ function athleticsView() {
   return mod('STAATUS Athletics page', stats([['4', 'Followers'], ['~100', 'Goal by season end']]), { live: true }) +
     itemsMod('STAATUS Athletics content', 'fc', [['name', 'Post / idea', ''], ['date', 'Date', 'YYYY-MM-DD'], ['notes', 'Notes', '']], { sort: 'date' });
 }
+function museIdeas() { return IDEAS.filter(function (i) { return i.source === 'muse'; }); }
+function museFiltered() {
+  return museIdeas().filter(function (i) {
+    if (!CT.mth) return true;
+    if (CT.mth === '__untagged__') return !i.themes.length;
+    return i.themes.indexOf(CT.mth) >= 0;
+  });
+}
+function museSig() { return CT.mth + '|' + museFiltered().map(function (i) { return i.id; }).join(','); }
+function museTagsHtml(i) {
+  var brief = function (s) { return String(s).replace(/\s*\([^)]*\)\s*$/, '') || String(s); };
+  var pill = function (field, val, label, on, cls) {
+    return '<button class="pill' + (cls ? ' ' + cls : '') + '" data-mtag="' + field + '" data-mid="' + esc(i.id) + '" data-mval="' + esc(val) + '" aria-pressed="' + on + '"' + (label !== val ? ' title="' + esc(val) + '"' : '') + '>' + esc(label) + '</button>';
+  };
+  var themes = allThemes().map(function (t) { return pill('themes', t, t, i.themes.indexOf(t) >= 0); }).join('');
+  var orig = IDEA_ORIG[i.id] || {};
+  var microPool = uniq('micro');
+  (orig.micro || []).concat(i.micro).forEach(function (m) { if (microPool.indexOf(m) < 0) microPool.push(m); });
+  var mOpen = !!MS.micro[i.id];
+  var microList = mOpen ? microPool : (orig.micro || []).concat(i.micro).filter(function (m, idx, arr) { return arr.indexOf(m) === idx; });
+  var microPills = microList.map(function (m) { return pill('micro', m, brief(m), i.micro.indexOf(m) >= 0); }).join('');
+  if (i.microSuggested && i.micro.indexOf(i.microSuggested) < 0) {
+    microPills += '<button class="pill msugg" data-mtag="micro" data-mid="' + esc(i.id) + '" data-mval="' + esc(i.microSuggested) + '" aria-pressed="false"' + (i.microSuggestedNote ? ' title="' + esc(i.microSuggestedNote) + '"' : '') + '>+ Suggested: ' + esc(i.microSuggested) + '</button>';
+  }
+  microPills += '<button class="pill" data-mexp="micro" data-mid="' + esc(i.id) + '">' + (mOpen ? 'Fewer ▴' : (microList.length ? '+ Edit micro ▾' : '+ Add micro ▾')) + '</button>';
+  var microAdd = mOpen ? '<div class="mnewrow"><input type="text" data-mnew="micro" data-mid="' + esc(i.id) + '" placeholder="New micro-theme" maxlength="40"><button class="pill" data-madd="micro" data-mid="' + esc(i.id) + '">Add</button></div>' : '';
+  var locPool = uniq('location');
+  (orig.location || []).concat(i.location).forEach(function (l) { if (locPool.indexOf(l) < 0) locPool.push(l); });
+  var lOpen = !!MS.loc[i.id];
+  var locList = lOpen ? locPool : (orig.location || []).concat(i.location).filter(function (l, idx, arr) { return arr.indexOf(l) === idx; });
+  var locPills = locList.map(function (l) { return pill('location', l, shortLoc(l), i.location.indexOf(l) >= 0); }).join('') +
+    '<button class="pill" data-mexp="loc" data-mid="' + esc(i.id) + '">' + (lOpen ? 'Fewer ▴' : (locList.length ? '+ Edit location ▾' : '+ Add location ▾')) + '</button>';
+  var locAdd = lOpen ? '<div class="mnewrow"><input type="text" data-mnew="location" data-mid="' + esc(i.id) + '" placeholder="New location" maxlength="40"><button class="pill" data-madd="location" data-mid="' + esc(i.id) + '">Add</button></div>' : '';
+  return '<div class="msec"><p class="lab">Themes (tap to check or uncheck)</p><div class="mpills">' + themes + '</div></div>' +
+    '<div class="msec"><p class="lab">Micro-themes</p><div class="mpills">' + microPills + '</div>' + microAdd + '</div>' +
+    '<div class="msec"><p class="lab">Location</p><div class="mpills">' + locPills + '</div>' + locAdd + '</div>';
+}
+function museMediaHtml(i) {
+  var u = i.refs[0] || '';
+  if (!u || !/^https:\/\/www\.instagram\.com\//.test(u)) return '<p class="note">No Instagram link.</p>';
+  var mt = (window.__MUSE_THUMBS || {})[u];
+  if (mt && mt.broken && !mt.img) {
+    return '<div class="igfail" style="margin:0;text-align:center"><p>Instagram is not showing an embed preview for this post.</p><a class="btn" href="' + esc(u) + '" target="_blank" rel="noopener">Open on Instagram ↗</a></div>';
+  }
+  // Reels marked "Watch on Instagram" (playable=false) have a broken 56%-height embed squish on IG's side; render the clean un-squished cover instead.
+  if (mt && mt.img && !mt.playable && /\/reel\//.test(u)) {
+    return '<a class="mcover" href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + mt.img + '" alt="' + esc(i.name) + '" loading="lazy"><span class="mplay">Watch on Instagram ↗</span></a>';
+  }
+  if (window.__LOCAL) return '<blockquote class="instagram-media" data-instgrm-permalink="' + esc(u) + '" data-instgrm-version="14" style="background:#fff;border:1px solid var(--line);margin:0 auto;padding:0"><a href="' + esc(u) + '" target="_blank" rel="noopener" style="display:block;padding:40px 24px;text-align:center;color:#000">View this post on Instagram</a></blockquote>';
+  if (mt && mt.img) {
+    return '<a class="mcover" href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + mt.img + '" alt="' + esc(i.name) + '" loading="lazy"><span class="mplay">Watch on Instagram ↗</span></a>';
+  }
+  return coverHtml(u, i.name);
+}
+function museCardHtml(i) {
+  var u = i.refs[0] || '';
+  var media = museMediaHtml(i);
+  var meta = [i.account, i.date].filter(Boolean).map(esc).join(' · ');
+  var igLink = u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">Open on IG ↗</a>' : '';
+  var metaParts = [meta, igLink].filter(Boolean).join(' · ');
+  return '<article class="mcard" data-mid="' + esc(i.id) + '">' +
+    '<div class="mbody">' +
+      '<div class="mhead"><h3><button class="mlink" data-cidea="' + esc(i.id) + '">' + esc(i.name) + '</button></h3>' +
+      '<div class="mmeta">' + (metaParts ? '<span>' + metaParts + '</span>' : '') + '<button class="pill" data-cidea="' + esc(i.id) + '">Details</button></div></div>' +
+      '<div class="mtags" data-mtags="' + esc(i.id) + '">' + museTagsHtml(i) + '</div>' +
+    '</div>' +
+    '<div class="mmedia">' + media + '</div></article>';
+}
+function museRefreshCard(id) {
+  var i = IDEA_BY[id], box = document.querySelector('[data-mtags="' + id + '"]');
+  if (i && box) box.innerHTML = museTagsHtml(i);
+}
+function museSyncTags() {
+  museFiltered().forEach(function (i) { museRefreshCard(i.id); });
+  var all = museIdeas(), counts = {}, untagged = 0;
+  all.forEach(function (i) { if (!i.themes.length) untagged++; i.themes.forEach(function (t) { counts[t] = (counts[t] || 0) + 1; }); });
+  [].forEach.call(document.querySelectorAll('[data-mth]'), function (b) {
+    var k = b.getAttribute('data-mth');
+    b.setAttribute('aria-pressed', CT.mth === k);
+    if (!k) b.textContent = 'All · ' + all.length;
+    else if (k === '__untagged__') b.textContent = 'Untagged · ' + untagged;
+    else b.textContent = k + ' · ' + (counts[k] || 0);
+  });
+}
+function museView() {
+  var all = museIdeas();
+  MS.sig = museSig();
+  if (!all.length) return '<p class="note">No Muse ideas synced yet. Run <code>sync_muse.py</code> to pull from <code>tberbs443/staatus-content-ideas</code>.</p>';
+  var counts = {}, untagged = 0;
+  all.forEach(function (i) { if (!i.themes.length) untagged++; i.themes.forEach(function (t) { counts[t] = (counts[t] || 0) + 1; }); });
+  var pills = '<button class="pill" data-mth="" aria-pressed="' + (!CT.mth) + '">All · ' + all.length + '</button>' +
+    (untagged ? '<button class="pill" data-mth="__untagged__" aria-pressed="' + (CT.mth === '__untagged__') + '">Untagged · ' + untagged + '</button>' : '') +
+    allThemes().filter(function (t) { return counts[t]; }).map(function (t) {
+      return '<button class="pill" data-mth="' + esc(t) + '" aria-pressed="' + (CT.mth === t) + '">' + esc(t) + ' · ' + counts[t] + '</button>';
+    }).join('');
+  var list = museFiltered();
+  var syncNote = !window.__TAGGER && window.STORE && !STORE.synced() ? '<p class="note mnote">Pulled from <code>tberbs443/staatus-content-ideas</code>. Sign in at the top right so theme changes sync for Conor too.</p>'
+    : '<p class="note mnote">Pulled from <code>tberbs443/staatus-content-ideas</code>. Tap any theme, micro-theme, or location pill to check or uncheck it.</p>';
+  var cards = list.length ? list.map(museCardHtml).join('') : '<p class="note">No Muse ideas match this theme filter.</p>';
+  return '<div class="filters mfilters">' + pills + '</div><div class="mgrid" id="musegrid">' + cards + '</div>' + syncNote;
+}
 function contentPanel() {
-  var tabs = [['plan', 'Plan'], ['gallery', 'Gallery'], ['ideas', 'Ideas'], ['tags', 'Tags'], ['posted', 'Posted'], ['fc', 'STAATUS Athletics']];
+  var tabs = [['plan', 'Plan'], ['gallery', 'Gallery'], ['ideas', 'Ideas'], ['tags', 'Tags'], ['muse', 'Muse'], ['posted', 'Posted'], ['fc', 'STAATUS Athletics']];
   var seg = '<div class="seg">' + tabs.map(function (t) { return '<button data-cview="' + t[0] + '" aria-pressed="' + (CT.view === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>';
   var note = DB ? '' : '<p class="note">' + esc(CONN) + ' Planning is read only until the database connects.</p>';
-  var v = CT.view === 'gallery' ? galleryView() : CT.view === 'ideas' ? ideasView() : CT.view === 'tags' ? tagsView() : CT.view === 'posted' ? postedView() : CT.view === 'fc' ? athleticsView() : planView();
-  var stack = CT.view !== 'gallery' && CT.view !== 'ideas' && CT.view !== 'tags';
+  var v = CT.view === 'gallery' ? galleryView() : CT.view === 'ideas' ? ideasView() : CT.view === 'tags' ? tagsView() : CT.view === 'muse' ? museView() : CT.view === 'posted' ? postedView() : CT.view === 'fc' ? athleticsView() : planView();
+  var stack = CT.view !== 'gallery' && CT.view !== 'ideas' && CT.view !== 'tags' && CT.view !== 'muse';
   return '<div style="grid-column: span 12;min-width:0">' + seg + note + '<div' + (stack ? ' class="cstack"' : '') + '>' + v + '</div></div>';
 }
 function contentAfter() { graphInit(); dayModalRender(); igProcess(); galleryInit(); }
@@ -2538,19 +2670,20 @@ function tagPanel(i) {
   var drop = function (key, title, n, body) {
     return '<div><button class="tdrop" data-ttog="' + key + '" aria-expanded="' + !!CT.tg[key] + '"><span>' + title + '</span><span>' + (n ? n + ' · ' : '') + (CT.tg[key] ? '▴' : '▾') + '</span></button>' + (CT.tg[key] ? body : '') + '</div>';
   };
-  var long = (i.text || '').length >= 420;
+  var long = i.source !== 'muse' && (i.text || '').length >= 420;
   var notesBody = long ? '<p class="note" style="color:var(--fg)">' + esc(i.text) + '…</p><p class="note">This note is long. Edit it in Obsidian.</p>' :
     '<div class="tbody" style="display:block"><textarea id="tnotes" placeholder="Notes">' + esc(i.text || '') + '</textarea><div class="btnrow"><button class="btn" data-tnotes="1">Save note</button></div></div>';
   return '<div class="tpanel"><div><p class="lab">Themes</p><div class="tpills">' + themes + '</div></div>' +
     drop('micro', 'Micro themes', i.micro.length, '<div class="tbody">' + microAll.map(function (m) { return chk('micro', m, m, i.micro.indexOf(m) >= 0); }).join('') +
       '<span class="tnew"><input id="tnewmicro" placeholder="New tag" maxlength="40"><button class="btn" data-tadd="1">Add</button></span></div>') +
-    drop('loc', 'Location', i.location.length, '<div class="tbody">' + locAll.map(function (m) { return chk('location', m, shortLoc(m), i.location.indexOf(m) >= 0); }).join('') + '</div>') +
+    drop('loc', 'Location', i.location.length, '<div class="tbody">' + locAll.map(function (m) { return chk('location', m, shortLoc(m), i.location.indexOf(m) >= 0); }).join('') +
+      '<span class="tnew"><input id="tnewloc" placeholder="New location" maxlength="40"><button class="btn" data-taddloc="1">Add</button></span></div>') +
     drop('notes', 'Notes', i.text ? '1' : '', notesBody) +
     '<p class="note" id="tmsg">' + esc(CT.tmsg || (window.__TAGGER ? 'Saves to the note as you tap.' : 'Saves as you tap.')) + '</p></div>';
 }
 function tagSave(i, field, value) {
   if (field !== 'notes') value = value.map(function (v) { return String(v).replace(/[\[\]"|\n\r]/g, '').trim(); }).filter(function (v, at, all) { return v && all.indexOf(v) === at; });
-  if (!window.__TAGGER) { tagStore(i, field, value); return; }
+  if (!window.__TAGGER || i.source === 'muse') { tagStore(i, field, value); return; }
   CT.tmsg = 'Saving…'; var m = document.getElementById('tmsg'); if (m) m.textContent = CT.tmsg;
   return fetch('/api/tag', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: i.path, field: field, value: value }) })
     .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Could not save.'); return j; }); })
@@ -2590,6 +2723,7 @@ document.addEventListener('click', function (e) {
   if ((b = t.closest('[data-dnadd]'))) { noteAdd(); return; }
   if ((b = t.closest('[data-fav]'))) { favToggle(b.getAttribute('data-fav'), b.getAttribute('data-favidea')); return; }
   if ((b = t.closest('[data-tadd]'))) { var ai = IDEA_BY[CT.open], ni2 = document.getElementById('tnewmicro'); if (ai && ni2 && ni2.value.trim()) { var added = ai.micro.concat([ni2.value.trim()]); ni2.value = ''; ni2.blur(); tagSave(ai, 'micro', added); } return; }
+  if ((b = t.closest('[data-taddloc]'))) { var ai2 = IDEA_BY[CT.open], li2 = document.getElementById('tnewloc'); if (ai2 && li2 && li2.value.trim()) { var addedL = ai2.location.concat([li2.value.trim()]); li2.value = ''; li2.blur(); tagSave(ai2, 'location', addedL); } return; }
   if ((b = t.closest('[data-authopen]'))) { AUTH.open = true; AUTH.msg = ''; stamp(); var am = document.getElementById('authmail'); if (am) am.focus(); return; }
   if ((b = t.closest('[data-authsend]'))) {
     var mail = (document.getElementById('authmail') || {}).value || '';
@@ -2603,6 +2737,24 @@ document.addEventListener('click', function (e) {
   if ((b = t.closest('[data-gfav]'))) { CT.gfav = !CT.gfav; GL.offset = 0; show(); return; }
   if ((b = t.closest('[data-igretry]'))) { drawerRender(); dayModalRender(); igProcess(true); return; }
   if ((b = t.closest('[data-cview]'))) { CT.view = b.getAttribute('data-cview'); show(); return; }
+  if ((b = t.closest('[data-mth]'))) { CT.mth = b.getAttribute('data-mth'); show(); return; }
+  if ((b = t.closest('[data-mexp]'))) { var mk = b.getAttribute('data-mexp'), mid = b.getAttribute('data-mid'); MS[mk][mid] = !MS[mk][mid]; museRefreshCard(mid); return; }
+  if ((b = t.closest('[data-mtag]'))) {
+    var mi = IDEA_BY[b.getAttribute('data-mid')], mf = b.getAttribute('data-mtag'), mv = b.getAttribute('data-mval');
+    if (mi) { var mcur = (mf === 'themes' ? mi.themes : mf === 'micro' ? mi.micro : mi.location).slice(), mat = mcur.indexOf(mv); if (mat >= 0) mcur.splice(mat, 1); else mcur.push(mv); tagSave(mi, mf, mcur); museRefreshCard(mi.id); }
+    return;
+  }
+  if ((b = t.closest('[data-madd]'))) {
+    var mf2 = b.getAttribute('data-madd'), mid2 = b.getAttribute('data-mid'), mi2 = IDEA_BY[mid2];
+    var inp2 = document.querySelector('[data-mnew="' + mf2 + '"][data-mid="' + mid2 + '"]');
+    if (mi2 && inp2 && inp2.value.trim()) {
+      var val2 = inp2.value.trim(), cur2 = (mf2 === 'micro' ? mi2.micro : mi2.location).slice();
+      if (cur2.indexOf(val2) < 0) cur2.push(val2);
+      inp2.value = ''; inp2.blur();
+      tagSave(mi2, mf2, cur2); museRefreshCard(mi2.id);
+    }
+    return;
+  }
   if ((b = t.closest('[data-ctag]'))) { CT.tag = b.getAttribute('data-ctag'); show(); return; }
   if ((b = t.closest('[data-csub]'))) { CT.sub = b.getAttribute('data-csub'); show(); return; }
   if ((b = t.closest('[data-cnav]'))) {
@@ -2650,6 +2802,13 @@ document.addEventListener('keydown', function (e) {
   if (e.key === 'Enter' && !e.isComposing && e.target.id === 'dnnew') { noteAdd(); return; }
   if (e.key === 'Enter' && !e.isComposing && e.target.getAttribute && e.target.getAttribute('data-dnote')) { e.target.blur(); return; }
   if (e.key === 'Enter' && e.target.id === 'tnewmicro') { document.querySelector('[data-tadd]').click(); return; }
+  if (e.key === 'Enter' && e.target.id === 'tnewloc') { document.querySelector('[data-taddloc]').click(); return; }
+  if (e.key === 'Enter' && e.target.getAttribute && e.target.getAttribute('data-mnew')) {
+    var mf3 = e.target.getAttribute('data-mnew'), mid3 = e.target.getAttribute('data-mid');
+    var ab3 = document.querySelector('[data-madd="' + mf3 + '"][data-mid="' + mid3 + '"]');
+    if (ab3) ab3.click();
+    return;
+  }
   if (e.key === 'Enter' && e.target.id === 'authmail') { document.querySelector('[data-authsend]').click(); return; }
   if (e.key === 'Escape' && CT.open) { CT.open = null; drawerRender(); return; }
   if (e.key === 'Escape' && CT.dayModal) { noteAdd(); CT.dayModal = false; dayModalRender(); return; }
@@ -2720,8 +2879,11 @@ function renderRail(current) {
 function show() {
   // keep the running gallery (and its loaded videos) when nothing about it changed
   if (CT.view === 'gallery' && GL.stage && GL.stage.isConnected && GL.sig === gallerySig()) { galleryHearts(); galleryCounts(); drawerRender(); dayModalRender(); return; }
+  // keep the Muse tab's embedded videos intact when toggling tags inline
+  if (CT.view === 'muse' && document.getElementById('musegrid') && MS.sig === museSig()) { museSyncTags(); drawerRender(); dayModalRender(); return; }
   renderRail('content');
   document.body.classList.toggle('gal', CT.view === 'gallery');
+  document.body.classList.toggle('muse-tab', CT.view === 'muse');
   document.getElementById('title').textContent = META.content[0];
   document.getElementById('purpose').textContent = META.content[1];
   document.getElementById('purpose').hidden = !META.content[1];
