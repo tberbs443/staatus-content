@@ -184,9 +184,20 @@ form.inline input { flex: 1 1 140px; }
 .legend i.s { background: repeating-linear-gradient(135deg, var(--fg) 0 2px, transparent 2px 4px); }
 .legend i.sq { background: var(--fg); }
 .legend i.o { border-radius: 50%; }
-.pgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.pcard { min-width: 0; }
-@media (max-width: 820px) { .crow { grid-template-columns: minmax(0, 1fr); } .pgrid { grid-template-columns: minmax(0, 1fr); } }
+.ighead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; max-width: 935px; margin: 0 auto 12px; }
+.ighead .filters { margin: 0; }
+.iggrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; max-width: 935px; margin: 0 auto; }
+.igpost { position: relative; aspect-ratio: 4 / 5; overflow: hidden; display: block; background: var(--soft); border: 1px solid var(--g-stroke, var(--line)); text-decoration: none; color: #fff; }
+.igpost img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.2s ease; }
+.igpost:hover img, .igpost:focus-visible img { transform: scale(1.03); }
+.igbadge { position: absolute; top: 8px; right: 8px; padding: 2px 7px; border-radius: 999px; background: rgba(10, 16, 26, 0.72); color: #ffffe8; font-size: 11px; line-height: 1.3; pointer-events: none; }
+.igover { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; padding: 10px; background: linear-gradient(180deg, rgba(10, 16, 26, 0) 35%, rgba(10, 16, 26, 0.88) 100%); opacity: 0; transition: opacity 0.16s ease; }
+.igpost:hover .igover, .igpost:focus-visible .igover { opacity: 1; }
+.igover b { font-size: 12px; line-height: 1.25; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.igover span { font-size: 11px; color: rgba(255, 255, 232, 0.85); }
+.igempty { display: flex; align-items: center; justify-content: center; text-align: center; height: 100%; padding: 12px; font-size: 12px; color: var(--fg); }
+@media (max-width: 820px) { .crow { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) { .iggrid { gap: 2px; } .igover { padding: 6px; } .igover b { display: none; } }
 @media (max-width: 600px) { .ccal .cd { min-height: 70px; padding: 3px; } .ccal .dl { display: none; } .chip { font-size: 10px; padding: 0 3px; } }
 .ccal .cd .dn { margin-bottom: 2px; }
 .chip { display: block; margin-top: 2px; padding: 1px 5px; font-size: 11px; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; border: 1px solid var(--fg); width: 100%; text-align: left; background: var(--bg); color: var(--fg); }
@@ -1131,6 +1142,11 @@ body .mcard .pill { min-height: 22px; padding: 2px 7px; font-size: 10.5px; line-
 .mcover { position: relative; display: inline-block; max-width: 100%; border-radius: 12px; overflow: hidden; border: 1px solid var(--g-stroke, var(--line)); background: #000; text-decoration: none; color: #fff; }
 .mcover img { display: block; width: auto; height: auto; max-width: 100%; max-height: 440px; }
 .mcover .mplay { position: absolute; left: 0; right: 0; bottom: 0; padding: 7px 10px; background: rgba(10, 16, 26, 0.84); color: #ffffe8; font-family: var(--g-hand, sans-serif); font-size: 12px; text-align: center; }
+.gplaceholder { max-width: 760px; margin: 0 auto 12px; padding: 10px 14px; border: 1px dashed var(--g-stroke-strong, var(--line)); border-radius: 14px; text-align: center; font-size: 13px; color: var(--g-text-soft, var(--mute)); }
+.pill.placeholder { border-style: dashed; }
+.msummary { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; align-items: center; }
+.mactions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; }
+.mbadge-ok { font-weight: 600; }
 @media (max-width: 600px) { .mcard { padding: 12px 10px; } }
 </style>
 <div class="shell" id="hq-shell">
@@ -1155,6 +1171,7 @@ body .mcard .pill { min-height: 22px; padding: 2px 7px; font-size: 10.5px; line-
 <script src="data/ideas-muse.js"></script>
 <script src="data/thumbs-muse.js"></script>
 <script src="data/posts.js"></script>
+<script src="data/thumbs-posts.js"></script>
 <script src="data/seed.js"></script>
 <script src="config.js"></script>
 <script src="store.js"></script>
@@ -1182,7 +1199,11 @@ var POSTS = window.__POSTS || [];
 // Posted = the posts listed in data/posts.js plus any added on the Posted tab (saved with the plan, so everyone signed in sees them at once)
 function allPosts() {
   var have = {}, out = [];
-  POSTS.forEach(function (p) { have[p[0]] = 1; out.push([p[0], p[1], p[2], p[3], p[4], p[5], 'p', '']); });
+  POSTS.forEach(function (p) {
+    have[p[0]] = 1;
+    var k = p[6] || (p[3] === 'Reel' ? 'reel' : 'p');
+    out.push([p[0], p[1], p[2], p[3], p[4], p[5], k, '']);
+  });
   (STATE.items || []).forEach(function (x) {
     if (x.kind !== 'posted' || x.hidden || !x.code || have[x.code]) return;
     have[x.code] = 1; out.push([x.code, x.date || '', x.title || 'Post', x.type || (x.igKind === 'reel' ? 'Reel' : 'Carousel'), x.likes || 0, x.comments || 0, x.igKind || 'p', x.id]);
@@ -1466,15 +1487,22 @@ document.addEventListener('click', function (e) {
 window.addEventListener('resize', function () { if (window.innerWidth > 640) mMenu(false); });
 var CT = {
   view: 'plan', sub: 'web', month: null, day: null, open: null, ref: 0,
-  fw: { theme: [], loc: '', coll: '', q: '' },
-  fl: { theme: [], loc: '', coll: '', q: '' },
-  tag: 'Untagged', mth: '', tg: { micro: false, loc: false, notes: false }, tmsg: ''
+  fw: { theme: [], micro: '', loc: '', coll: '', q: '' },
+  fl: { theme: [], micro: '', loc: '', coll: '', q: '' },
+  tag: 'Untagged', mth: '', mstat: 'inbox', pkind: '', tg: { micro: false, loc: false, notes: false }, tmsg: ''
 };
-var MS = { micro: {}, loc: {}, sig: '' };
+var MS = { open: {}, micro: {}, loc: {}, sig: '' };
 // ---------- favorites and tags ----------
-var FIELDS_T = ['themes', 'micro', 'location', 'text'];
+var FIELDS_T = ['themes', 'micro', 'location', 'text', 'museStatus'];
 var IDEA_ORIG = {};
-IDEAS.forEach(function (i) { IDEA_ORIG[i.id] = { themes: i.themes.slice(), micro: i.micro.slice(), location: i.location.slice(), text: i.text || '' }; });
+IDEAS.forEach(function (i) {
+  i.museStatus = i.source === 'muse' ? 'inbox' : 'approved';
+  IDEA_ORIG[i.id] = { themes: i.themes.slice(), micro: i.micro.slice(), location: i.location.slice(), text: i.text || '', museStatus: i.museStatus };
+});
+function isMuseApproved(i) { return i.source !== 'muse' || i.museStatus === 'approved'; }
+function readyIdeas() { return IDEAS.filter(isMuseApproved); }
+function hasAnyTag(i) { return (i.themes && i.themes.length > 0) || (i.micro && i.micro.length > 0); }
+function shortMicro(m) { return String(m || '').replace(/\s*\([^)]*\)\s*$/, '') || String(m || ''); }
 function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
 // a tag edit made here wins only while the note still says what it said when the edit was made
 function applyTagEdits() {
@@ -1905,7 +1933,7 @@ function shortLoc(l) { return String(l).replace('On my PhoneORComputer', 'Phone 
 function slots() { return itemsOf('content-slot'); }
 function slotFor(id) { return slots().filter(function (s) { return s.ideaId === id; })[0]; }
 function allThemes() {
-  var c = {}; IDEAS.forEach(function (i) { i.themes.forEach(function (t) { c[t] = (c[t] || 0) + 1; }); });
+  var c = {}; readyIdeas().forEach(function (i) { i.themes.forEach(function (t) { c[t] = (c[t] || 0) + 1; }); });
   return Object.keys(c).sort(function (a, b) { return c[b] - c[a]; });
 }
 function effort(i) {
@@ -1947,7 +1975,7 @@ function recommend(n, onDate) {
   var last = before.length ? IDEA_BY[before[before.length - 1].ideaId] : null;
   var lastTheme = last && last.themes[0], lastMicro = last ? last.micro : [];
   var month = ref.getMonth(), winter = month >= 10 || month <= 2;
-  var pool = IDEAS.filter(function (i) { return planned.indexOf(i.id) < 0 && (i.text || i.refs.length); });
+  var pool = readyIdeas().filter(function (i) { return planned.indexOf(i.id) < 0 && (i.text || i.refs.length); });
   var out = [];
   for (var k = 0; k < n && pool.length; k++) {
     var best = null;
@@ -2067,8 +2095,9 @@ function planView() {
 }
 function ideaList(f) {
   var q = f.q.toLowerCase(), planned = {}; slots().forEach(function (s) { planned[s.ideaId] = 1; });
-  return IDEAS.filter(function (i) {
+  return readyIdeas().filter(function (i) {
     if (f.theme.length && !f.theme.some(function (t) { return i.themes.indexOf(t) >= 0; })) return false;
+    if (f.micro && i.micro.indexOf(f.micro) < 0) return false;
     if (f.loc && i.location.indexOf(f.loc) < 0) return false;
     if (f.coll && i.collection.indexOf(f.coll) < 0) return false;
     if (q && (i.name + ' ' + i.text + ' ' + i.micro.join(' ')).toLowerCase().indexOf(q) < 0) return false;
@@ -2081,35 +2110,38 @@ function ideaCards() {
   return list.slice(0, 120).map(function (i) {
     return '<button class="idea' + (planned[i.id] ? ' planned' : '') + '" data-cidea="' + i.id + '"><b>' + esc(i.name) + '</b>' +
       (i.text ? '<span class="ex">' + esc(i.text) + '</span>' : '') +
-      '<span class="meta">' + esc([i.themes[0] || 'untagged', i.location[0] ? shortLoc(i.location[0]) : '', i.refs.length ? 'video' : ''].filter(Boolean).join(' · ')) + '</span></button>';
+      '<span class="meta">' + esc([i.micro[0] ? shortMicro(i.micro[0]) : (i.themes[0] || 'needs tags'), i.location[0] ? shortLoc(i.location[0]) : '', i.refs.length ? 'video' : ''].filter(Boolean).join(' · ')) + '</span></button>';
   }).join('') + (list.length > 120 ? '<p class="note">Showing 120 of ' + list.length + '. Narrow the filters.</p>' : '');
 }
-function opts(list, cur, label) { return '<option value="">' + label + '</option>' + list.map(function (x) { return '<option' + (x === cur ? ' selected' : '') + ' value="' + esc(x) + '">' + esc(shortLoc(x)) + '</option>'; }).join(''); }
-function uniq(field) { var c = {}; IDEAS.forEach(function (i) { i[field].forEach(function (x) { if (x !== 'Any') c[x] = 1; }); }); return Object.keys(c).sort(); }
+function opts(list, cur, label, fmt) { return '<option value="">' + label + '</option>' + list.map(function (x) { return '<option' + (x === cur ? ' selected' : '') + ' value="' + esc(x) + '">' + esc(fmt ? fmt(x) : shortLoc(x)) + '</option>'; }).join(''); }
+function uniq(field) { var c = {}; readyIdeas().forEach(function (i) { i[field].forEach(function (x) { if (x !== 'Any') c[x] = 1; }); }); return Object.keys(c).sort(); }
 function filterBar(key) {
   var f = CT[key], pills = allThemes().map(function (t) { return '<button class="pill" data-fk="' + key + '" data-cth="' + esc(t) + '" aria-pressed="' + (f.theme.indexOf(t) >= 0) + '">' + esc(t) + '</button>'; }).join('');
-  return '<div class="filters">' + pills + '</div>' +
-    '<div class="filters"><input type="search" id="cq-' + key + '" placeholder="Search ideas" value="' + esc(f.q) + '">' +
-    '<select data-fk="' + key + '" data-cf="loc">' + opts(uniq('location'), f.loc, 'Any location') + '</select>' +
-    '<select data-fk="' + key + '" data-cf="coll">' + opts(uniq('collection'), f.coll, 'Any collection') + '</select>' +
-    '</div>';
+  return '<div class="filters"><input type="search" id="cq-' + key + '" placeholder="Search ideas or micro-themes" value="' + esc(f.q) + '">' +
+    '<select data-fk="' + key + '" data-cf="micro" aria-label="Micro-theme">' + opts(uniq('micro'), f.micro, 'Any micro-theme', shortMicro) + '</select>' +
+    '<select data-fk="' + key + '" data-cf="loc" aria-label="Location">' + opts(uniq('location'), f.loc, 'Any location') + '</select>' +
+    '<select data-fk="' + key + '" data-cf="coll" aria-label="Collection">' + opts(uniq('collection'), f.coll, 'Any collection') + '</select>' +
+    '</div>' +
+    '<div class="filters">' + pills + '</div>';
 }
 function tagsView() {
-  var counts = {}, untagged = 0;
-  IDEAS.forEach(function (i) { if (!i.themes.length) untagged++; i.themes.forEach(function (t) { counts[t] = (counts[t] || 0) + 1; }); });
+  var pool = readyIdeas(), counts = {}, noTags = 0, noTheme = 0;
+  pool.forEach(function (i) { if (!hasAnyTag(i)) noTags++; if (!i.themes.length) noTheme++; i.themes.forEach(function (t) { counts[t] = (counts[t] || 0) + 1; }); });
   var names = allThemes();
-  if (CT.tag !== 'Untagged' && names.indexOf(CT.tag) < 0) CT.tag = 'Untagged';
-  var pills = ['Untagged'].concat(names).map(function (t) {
-    var n = t === 'Untagged' ? untagged : counts[t];
-    return '<button class="pill" data-ctag="' + esc(t) + '" aria-pressed="' + (CT.tag === t) + '">' + esc(t) + ' · ' + n + '</button>';
+  if (CT.tag !== 'Untagged' && CT.tag !== 'NeedsTheme' && names.indexOf(CT.tag) < 0) CT.tag = 'Untagged';
+  var pills = [['Untagged', 'Needs tags · ' + noTags], ['NeedsTheme', 'Needs theme · ' + noTheme]].map(function (p) {
+    return '<button class="pill' + (p[0] === 'Untagged' ? ' placeholder' : '') + '" data-ctag="' + p[0] + '" aria-pressed="' + (CT.tag === p[0]) + '">' + esc(p[1]) + '</button>';
+  }).join('') + names.map(function (t) {
+    return '<button class="pill" data-ctag="' + esc(t) + '" aria-pressed="' + (CT.tag === t) + '">' + esc(t) + ' · ' + counts[t] + '</button>';
   }).join('');
-  var list = IDEAS.filter(function (i) { return CT.tag === 'Untagged' ? !i.themes.length : i.themes.indexOf(CT.tag) >= 0; });
-  var head = CT.tag === 'Untagged' ? '<p class="note">These ideas have no theme yet. Open one to watch it, then add a theme in its note in Obsidian.</p>' : '';
+  var list = pool.filter(function (i) { return CT.tag === 'Untagged' ? !hasAnyTag(i) : CT.tag === 'NeedsTheme' ? !i.themes.length : i.themes.indexOf(CT.tag) >= 0; });
+  var head = CT.tag === 'Untagged' ? '<p class="note">Placeholder queue: these ideas have neither a micro-theme nor a theme yet. Open any to tag it.</p>'
+    : CT.tag === 'NeedsTheme' ? '<p class="note">These ideas still need a main theme tag for post-balance tracking.</p>' : '';
   var cards = list.length ? list.slice(0, 120).map(function (i) {
     return '<button class="idea" data-cidea="' + i.id + '"><b>' + esc(i.name) + '</b>' +
       (i.text ? '<span class="ex">' + esc(i.text) + '</span>' : '') +
-      '<span class="meta">' + esc([i.themes.join(', ') || 'untagged', i.refs.length ? 'video' : ''].filter(Boolean).join(' · ')) + '</span></button>';
-  }).join('') + (list.length > 120 ? '<p class="note">Showing 120 of ' + list.length + '.</p>' : '') : '<p class="note">Nothing here. Every idea has a theme.</p>';
+      '<span class="meta">' + esc([i.micro.slice(0, 2).map(shortMicro).join(', ') || i.themes.join(', ') || 'needs tags', i.refs.length ? 'video' : ''].filter(Boolean).join(' · ')) + '</span></button>';
+  }).join('') + (list.length > 120 ? '<p class="note">Showing 120 of ' + list.length + '.</p>' : '') : '<p class="note">Nothing here. Everything is tagged.</p>';
   return '<div class="filters">' + pills + '</div>' + head + '<div class="ideas">' + cards + '</div>';
 }
 function ideasView() {
@@ -2275,20 +2307,24 @@ function graphInit() {
 function graphRefresh() { if (G.canvas) { graphBuild(); graphWake(240); } }
 window.addEventListener('resize', function () { if (G.canvas && document.body.contains(G.canvas)) { graphSize(); graphWake(30); } });
 function postedView() {
-  var list = allPosts();
+  var all = allPosts();
+  var counts = { Carousel: 0, Reel: 0, Image: 0 };
+  all.forEach(function (p) { if (p[3] in counts) counts[p[3]]++; });
+  var list = CT.pkind ? all.filter(function (p) { return p[3] === CT.pkind; }) : all;
+  var thumbs = window.__POST_THUMBS || {};
+  var pills = '<button class="pill" data-pkind="" aria-pressed="' + (!CT.pkind) + '">All · ' + all.length + '</button>' +
+    ['Carousel', 'Reel', 'Image'].filter(function (k) { return counts[k]; }).map(function (k) {
+      return '<button class="pill" data-pkind="' + k + '" aria-pressed="' + (CT.pkind === k) + '">' + k + ' · ' + counts[k] + '</button>';
+    }).join('');
   var cards = list.map(function (p) {
-    return '<div class="pcard">' + coverHtml(postUrl(p), p[2]) +
-      '<p class="note" style="margin:6px 0 0"><b>' + esc(p[2]) + '</b><br>' + esc(p[1]) + ' · ' + esc(p[3]) +
-      (p[7] ? ' · <button class="btn x" data-postdel="' + esc(p[7]) + '"' + (DB ? '' : ' disabled') + '>Remove</button>' : '') + '</p></div>';
+    var img = thumbs[p[0]];
+    var badge = p[3] === 'Reel' ? '▶ Reel' : p[3] === 'Carousel' ? '❐' : '';
+    var media = img ? '<img src="' + img + '" alt="' + esc(p[2]) + '" loading="lazy">' : '<div class="igempty">' + esc(p[2]) + '</div>';
+    return '<a class="igpost" href="' + esc(postUrl(p)) + '" target="_blank" rel="noopener" title="' + esc(p[2] + ' (' + p[1] + ')') + '">' +
+      media + (badge ? '<span class="igbadge">' + badge + '</span>' : '') +
+      '<div class="igover"><b>' + esc(p[2]) + '</b><span>' + esc(p[1]) + ' · ♥ ' + esc(p[4]) + ' · 💬 ' + esc(p[5]) + '</span></div></a>';
   }).join('');
-  var open = slots().filter(function (x) { return !x.done; }).sort(function (a, b) { return String(a.post || '').localeCompare(String(b.post || '')); });
-  var form = '<div class="fields" style="margin-bottom:14px"><div><label>Instagram link</label><input type="text" id="pstlink" placeholder="https://www.instagram.com/p/… or /reel/…"></div>' +
-    '<div><label>Title</label><input type="text" id="psttitle" maxlength="120" placeholder="What the post is called"></div>' +
-    '<div><label>Date</label><input type="date" id="pstdate" value="' + ymd(todayD()) + '"></div>' +
-    '<div><label>Planned idea it was</label><select id="pstslot"><option value="">None</option>' + open.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc((x.name || 'Idea') + (x.post ? ' · ' + x.post : '')) + '</option>'; }).join('') + '</select></div></div>' +
-    '<div class="btnrow"><button class="btn" data-postadd="1"' + (DB ? '' : ' disabled') + '>Add to Posted</button><span class="note" id="pstmsg" style="margin:0" role="status"></span></div>';
-  return mod('Add a post we just made', form, { live: true, tagText: 'Saves to the plan', note: 'Paste the post link and it shows up here and on the calendar right away. Picking the planned idea also ticks it done. Posts listed in data/posts.js appear too.' }) +
-    mod('Posted so far', '<div class="pgrid">' + cards + '</div>', { live: true, tagText: 'From Instagram', note: 'Newest first, three to a row. Likes and comments live on the Analytics tab.' });
+  return mod('Posted so far', '<div class="ighead"><div class="filters">' + pills + '</div><a class="note" href="https://www.instagram.com/staatusstudios/" target="_blank" rel="noopener" style="margin:0">@staatusstudios ↗</a></div><div class="iggrid">' + cards + '</div>', { live: true, tagText: 'Instagram grid', note: 'All ' + all.length + ' feed posts from @staatusstudios, newest first. Hover for stats or tap to open on Instagram.' });
 }
 function analyticsView() {
   var link = '';
@@ -2301,31 +2337,47 @@ function athleticsView() {
   return mod('STAATUS Athletics page', stats([['4', 'Followers'], ['~100', 'Goal by season end']]), { live: true }) +
     itemsMod('STAATUS Athletics content', 'fc', [['name', 'Post / idea', ''], ['date', 'Date', 'YYYY-MM-DD'], ['notes', 'Notes', '']], { sort: 'date' });
 }
-function museIdeas() { return IDEAS.filter(function (i) { return i.source === 'muse'; }); }
+function museIdeas(stat) {
+  var list = IDEAS.filter(function (i) { return i.source === 'muse'; });
+  if (!stat || stat === 'all') return list;
+  return list.filter(function (i) { return (i.museStatus || 'inbox') === stat; });
+}
 function museFiltered() {
-  return museIdeas().filter(function (i) {
+  return museIdeas(CT.mstat).filter(function (i) {
     if (!CT.mth) return true;
     if (CT.mth === '__untagged__') return !i.themes.length;
     return i.themes.indexOf(CT.mth) >= 0;
   });
 }
-function museSig() { return CT.mth + '|' + museFiltered().map(function (i) { return i.id; }).join(','); }
+function museSig() { return CT.mstat + '|' + CT.mth + '|' + museFiltered().map(function (i) { return i.id + ':' + (i.museStatus || 'inbox'); }).join(','); }
 function museTagsHtml(i) {
-  var brief = function (s) { return String(s).replace(/\s*\([^)]*\)\s*$/, '') || String(s); };
   var pill = function (field, val, label, on, cls) {
     return '<button class="pill' + (cls ? ' ' + cls : '') + '" data-mtag="' + field + '" data-mid="' + esc(i.id) + '" data-mval="' + esc(val) + '" aria-pressed="' + on + '"' + (label !== val ? ' title="' + esc(val) + '"' : '') + '>' + esc(label) + '</button>';
   };
-  var themes = allThemes().map(function (t) { return pill('themes', t, t, i.themes.indexOf(t) >= 0); }).join('');
+  var st = i.museStatus || 'inbox', editing = !!MS.open[i.id];
+  var actions = '<div class="mactions">' +
+    '<button class="pill mbadge-ok" data-mstatset="approved" data-mid="' + esc(i.id) + '" aria-pressed="' + (st === 'approved') + '">' + (st === 'approved' ? '✓ In Gallery · Undo' : '✓ Good to go') + '</button>' +
+    '<button class="pill" data-mstatset="skipped" data-mid="' + esc(i.id) + '" aria-pressed="' + (st === 'skipped') + '">' + (st === 'skipped' ? 'Skipped · Undo' : 'Skip') + '</button>' +
+    '<button class="pill" data-mexp="open" data-mid="' + esc(i.id) + '" aria-expanded="' + editing + '">' + (editing ? 'Hide tags ▴' : 'Edit tags ▾') + '</button>' +
+  '</div>';
+  var suggBtn = (i.microSuggested && i.micro.indexOf(i.microSuggested) < 0)
+    ? '<button class="pill msugg" data-mtag="micro" data-mid="' + esc(i.id) + '" data-mval="' + esc(i.microSuggested) + '" aria-pressed="false"' + (i.microSuggestedNote ? ' title="' + esc(i.microSuggestedNote) + '"' : '') + '>+ Suggested: ' + esc(i.microSuggested) + '</button>'
+    : '';
+  if (!editing) {
+    var active = i.micro.map(function (m) { return pill('micro', m, shortMicro(m), true); }).join('') +
+      i.themes.map(function (t) { return pill('themes', t, t, true); }).join('') +
+      i.location.map(function (l) { return pill('location', l, shortLoc(l), true); }).join('');
+    return actions + '<div class="msummary">' + (active || '<span class="note" style="margin:0">No tags yet</span>') + suggBtn + '</div>';
+  }
+  var themePool = allThemes(); i.themes.forEach(function (t) { if (themePool.indexOf(t) < 0) themePool.push(t); });
+  var themes = themePool.map(function (t) { return pill('themes', t, t, i.themes.indexOf(t) >= 0); }).join('');
   var orig = IDEA_ORIG[i.id] || {};
   var microPool = uniq('micro');
   (orig.micro || []).concat(i.micro).forEach(function (m) { if (microPool.indexOf(m) < 0) microPool.push(m); });
   var mOpen = !!MS.micro[i.id];
   var microList = mOpen ? microPool : (orig.micro || []).concat(i.micro).filter(function (m, idx, arr) { return arr.indexOf(m) === idx; });
-  var microPills = microList.map(function (m) { return pill('micro', m, brief(m), i.micro.indexOf(m) >= 0); }).join('');
-  if (i.microSuggested && i.micro.indexOf(i.microSuggested) < 0) {
-    microPills += '<button class="pill msugg" data-mtag="micro" data-mid="' + esc(i.id) + '" data-mval="' + esc(i.microSuggested) + '" aria-pressed="false"' + (i.microSuggestedNote ? ' title="' + esc(i.microSuggestedNote) + '"' : '') + '>+ Suggested: ' + esc(i.microSuggested) + '</button>';
-  }
-  microPills += '<button class="pill" data-mexp="micro" data-mid="' + esc(i.id) + '">' + (mOpen ? 'Fewer ▴' : (microList.length ? '+ Edit micro ▾' : '+ Add micro ▾')) + '</button>';
+  var microPills = microList.map(function (m) { return pill('micro', m, shortMicro(m), i.micro.indexOf(m) >= 0); }).join('') + suggBtn +
+    '<button class="pill" data-mexp="micro" data-mid="' + esc(i.id) + '">' + (mOpen ? 'Fewer ▴' : (microList.length ? '+ Edit micro ▾' : '+ Add micro ▾')) + '</button>';
   var microAdd = mOpen ? '<div class="mnewrow"><input type="text" data-mnew="micro" data-mid="' + esc(i.id) + '" placeholder="New micro-theme" maxlength="40"><button class="pill" data-madd="micro" data-mid="' + esc(i.id) + '">Add</button></div>' : '';
   var locPool = uniq('location');
   (orig.location || []).concat(i.location).forEach(function (l) { if (locPool.indexOf(l) < 0) locPool.push(l); });
@@ -2334,8 +2386,8 @@ function museTagsHtml(i) {
   var locPills = locList.map(function (l) { return pill('location', l, shortLoc(l), i.location.indexOf(l) >= 0); }).join('') +
     '<button class="pill" data-mexp="loc" data-mid="' + esc(i.id) + '">' + (lOpen ? 'Fewer ▴' : (locList.length ? '+ Edit location ▾' : '+ Add location ▾')) + '</button>';
   var locAdd = lOpen ? '<div class="mnewrow"><input type="text" data-mnew="location" data-mid="' + esc(i.id) + '" placeholder="New location" maxlength="40"><button class="pill" data-madd="location" data-mid="' + esc(i.id) + '">Add</button></div>' : '';
-  return '<div class="msec"><p class="lab">Themes (tap to check or uncheck)</p><div class="mpills">' + themes + '</div></div>' +
-    '<div class="msec"><p class="lab">Micro-themes</p><div class="mpills">' + microPills + '</div>' + microAdd + '</div>' +
+  return actions + '<div class="msec"><p class="lab">Micro-themes (for finding ideas)</p><div class="mpills">' + microPills + '</div>' + microAdd + '</div>' +
+    '<div class="msec"><p class="lab">Themes (for tracking posts)</p><div class="mpills">' + themes + '</div></div>' +
     '<div class="msec"><p class="lab">Location</p><div class="mpills">' + locPills + '</div>' + locAdd + '</div>';
 }
 function museMediaHtml(i) {
@@ -2375,32 +2427,49 @@ function museRefreshCard(id) {
 }
 function museSyncTags() {
   museFiltered().forEach(function (i) { museRefreshCard(i.id); });
-  var all = museIdeas(), counts = {}, untagged = 0;
-  all.forEach(function (i) { if (!i.themes.length) untagged++; i.themes.forEach(function (t) { counts[t] = (counts[t] || 0) + 1; }); });
+  var all = museIdeas('all'), curList = museIdeas(CT.mstat);
+  var sc = { inbox: 0, approved: 0, skipped: 0 };
+  all.forEach(function (i) { var s = i.museStatus || 'inbox'; sc[s] = (sc[s] || 0) + 1; });
+  [].forEach.call(document.querySelectorAll('[data-mstat]'), function (b) {
+    var k = b.getAttribute('data-mstat');
+    b.setAttribute('aria-pressed', CT.mstat === k);
+    b.textContent = (k === 'inbox' ? 'Needs review · ' + sc.inbox : k === 'approved' ? 'Good to go · ' + sc.approved : k === 'skipped' ? 'Skipped · ' + sc.skipped : 'All · ' + all.length);
+  });
+  var counts = {}, untagged = 0;
+  curList.forEach(function (i) { if (!i.themes.length) untagged++; i.themes.forEach(function (t) { counts[t] = (counts[t] || 0) + 1; }); });
   [].forEach.call(document.querySelectorAll('[data-mth]'), function (b) {
     var k = b.getAttribute('data-mth');
     b.setAttribute('aria-pressed', CT.mth === k);
-    if (!k) b.textContent = 'All · ' + all.length;
+    if (!k) b.textContent = 'All themes · ' + curList.length;
     else if (k === '__untagged__') b.textContent = 'Untagged · ' + untagged;
     else b.textContent = k + ' · ' + (counts[k] || 0);
   });
 }
 function museView() {
-  var all = museIdeas();
+  var all = museIdeas('all');
   MS.sig = museSig();
   if (!all.length) return '<p class="note">No Muse ideas synced yet. Run <code>sync_muse.py</code> to pull from <code>tberbs443/staatus-content-ideas</code>.</p>';
-  var counts = {}, untagged = 0;
-  all.forEach(function (i) { if (!i.themes.length) untagged++; i.themes.forEach(function (t) { counts[t] = (counts[t] || 0) + 1; }); });
-  var pills = '<button class="pill" data-mth="" aria-pressed="' + (!CT.mth) + '">All · ' + all.length + '</button>' +
+  var sc = { inbox: 0, approved: 0, skipped: 0 };
+  all.forEach(function (i) { var s = i.museStatus || 'inbox'; sc[s] = (sc[s] || 0) + 1; });
+  var statPills = [['inbox', 'Needs review · ' + sc.inbox], ['approved', 'Good to go · ' + sc.approved], ['skipped', 'Skipped · ' + sc.skipped], ['all', 'All · ' + all.length]].map(function (p) {
+    return '<button class="pill" data-mstat="' + p[0] + '" aria-pressed="' + (CT.mstat === p[0]) + '">' + p[1] + '</button>';
+  }).join('');
+  var list = museFiltered(), curList = museIdeas(CT.mstat);
+  var counts = {}, untagged = 0, themeList = [];
+  curList.forEach(function (i) { if (!i.themes.length) untagged++; i.themes.forEach(function (t) { if (!counts[t]) themeList.push(t); counts[t] = (counts[t] || 0) + 1; }); });
+  var pills = '<button class="pill" data-mth="" aria-pressed="' + (!CT.mth) + '">All themes · ' + curList.length + '</button>' +
     (untagged ? '<button class="pill" data-mth="__untagged__" aria-pressed="' + (CT.mth === '__untagged__') + '">Untagged · ' + untagged + '</button>' : '') +
-    allThemes().filter(function (t) { return counts[t]; }).map(function (t) {
+    themeList.map(function (t) {
       return '<button class="pill" data-mth="' + esc(t) + '" aria-pressed="' + (CT.mth === t) + '">' + esc(t) + ' · ' + counts[t] + '</button>';
     }).join('');
-  var list = museFiltered();
-  var syncNote = !window.__TAGGER && window.STORE && !STORE.synced() ? '<p class="note mnote">Pulled from <code>tberbs443/staatus-content-ideas</code>. Sign in at the top right so theme changes sync for Conor too.</p>'
-    : '<p class="note mnote">Pulled from <code>tberbs443/staatus-content-ideas</code>. Tap any theme, micro-theme, or location pill to check or uncheck it.</p>';
-  var cards = list.length ? list.map(museCardHtml).join('') : '<p class="note">No Muse ideas match this theme filter.</p>';
-  return '<div class="filters mfilters">' + pills + '</div><div class="mgrid" id="musegrid">' + cards + '</div>' + syncNote;
+  var syncNote = !window.__TAGGER && window.STORE && !STORE.synced() ? '<p class="note mnote">Pulled from <code>tberbs443/staatus-content-ideas</code>. Sign in at the top right so reviews & tags sync for Conor too.</p>'
+    : '<p class="note mnote">Muse staging inbox — mark an idea <b>Good to go</b> to add it to Gallery and Ideas.</p>';
+  var emptyMsg = CT.mstat === 'inbox' ? '<p class="note mnote">All caught up — every Muse idea has been reviewed. Check <b>Good to go</b> or <b>Skipped</b> above anytime.</p>'
+    : '<p class="note mnote">No Muse ideas match this filter.</p>';
+  var cards = list.length ? list.map(museCardHtml).join('') : emptyMsg;
+  return '<div class="filters mfilters">' + statPills + '</div>' +
+    (curList.length ? '<div class="filters mfilters">' + pills + '</div>' : '') +
+    '<div class="mgrid" id="musegrid">' + cards + '</div>' + syncNote;
 }
 function contentPanel() {
   var tabs = [['plan', 'Plan'], ['gallery', 'Gallery'], ['ideas', 'Ideas'], ['tags', 'Tags'], ['muse', 'Muse'], ['posted', 'Posted'], ['fc', 'STAATUS Athletics']];
@@ -2411,69 +2480,92 @@ function contentPanel() {
   return '<div style="grid-column: span 12;min-width:0">' + seg + note + '<div' + (stack ? ' class="cstack"' : '') + '>' + v + '</div></div>';
 }
 function contentAfter() { graphInit(); dayModalRender(); igProcess(); galleryInit(); }
-// ---------- Gallery: two endless rows of every saved video, drifting to the right ----------
-CT.gth = []; CT.gfav = false; CT.gkind = ''; CT.gmicro = '';
+// ---------- Gallery: drifting rows of organized videos + placeholder section for untagged ----------
+CT.gth = []; CT.gfav = false; CT.gkind = ''; CT.gmicro = ''; CT.gsec = 'organized';
 var GL = { stage: null, nodes: {}, dead: {}, rows: [[], [], [], []], offset: 0, vel: 0, raf: 0, last: 0, paused: false, down: null, dragged: false, sig: '', w: 0, cw: 0, ch: 0, gap: 0 };
 try { GL.paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { }
 var GL_SPEED = 24, GL_ORDER = null;
-function galleryAll() {
+function galleryRawAll() {
   var by = {}, list = [];
-  IDEAS.forEach(function (i) {
+  readyIdeas().forEach(function (i) {
     i.refs.forEach(function (u) {
       var m = /^https:\/\/www\.instagram\.com\/(?:[\w.]+\/)?(p|reel|tv)\/([\w-]+)/.exec(u); if (!m) return;
       var c = by[m[2]];
-      if (!c) { c = by[m[2]] = { code: m[2], kind: m[1], id: i.id, ids: [], ref: i.refs.indexOf(u), name: i.name, themes: [] }; list.push(c); }
+      if (!c) { c = by[m[2]] = { code: m[2], kind: m[1], id: i.id, ids: [], ref: i.refs.indexOf(u), name: i.name, themes: [], micro: [] }; list.push(c); }
       c.ids.push(i.id);
     });
   });
-  list.forEach(function (c) { c.themes = galleryThemes(c); c.micro = galleryMicro(c); });
+  list.forEach(function (c) { c.themes = galleryThemes(c); c.micro = galleryMicro(c); c.hasTags = !!(c.themes.length || c.micro.length); });
   // one shuffle per visit, so notes with similar names don't sit in a clump
   if (!GL_ORDER) { GL_ORDER = {}; list.forEach(function (c) { GL_ORDER[c.code] = Math.random(); }); }
   return list.sort(function (a, b) { return (GL_ORDER[a.code] || 0) - (GL_ORDER[b.code] || 0); });
 }
+function galleryAll(sec) {
+  var target = sec === undefined ? CT.gsec : sec;
+  return galleryRawAll().filter(function (c) { return target === 'untagged' ? !c.hasTags : c.hasTags; });
+}
 // a video saved in two notes carries both notes' themes
 function galleryThemes(c) { var out = []; c.ids.forEach(function (id) { (IDEA_BY[id] ? IDEA_BY[id].themes : []).forEach(function (t) { if (out.indexOf(t) < 0) out.push(t); }); }); return out; }
-// the micro themes of a video's notes, for the micro-theme dropdown
+// the micro themes of a video's notes
 function galleryMicro(c) { var out = []; c.ids.forEach(function (id) { (IDEA_BY[id] ? IDEA_BY[id].micro : []).forEach(function (t) { if (out.indexOf(t) < 0) out.push(t); }); }); return out; }
 function galleryKindOf(c) { return c.kind === 'reel' || c.kind === 'tv' ? 'reel' : 'carousel'; }
 function galleryHearts() {
   [].forEach.call(document.querySelectorAll('.gheart'), function (h) { var f = isFav(h.getAttribute('data-fav')); h.setAttribute('aria-pressed', f); h.textContent = f ? '♥' : '♡'; });
   var fp = document.querySelector('[data-gfav]'); if (fp) fp.textContent = '♥ Favorites · ' + galleryAll().filter(function (c) { return isFav(c.code); }).length;
 }
-// the theme counts above the running gallery, refreshed without reloading its videos
+// counts above the running gallery, refreshed without reloading its videos
 function galleryCounts() {
-  var all = galleryAll();
-  [].forEach.call(document.querySelectorAll('[data-gth]'), function (p) { var t = p.getAttribute('data-gth'); if (t) p.textContent = t + ' · ' + all.filter(function (c) { return c.themes.indexOf(t) >= 0; }).length; });
-}
-function galleryList() {
-  return galleryAll().filter(function (c) {
-    c.themes = galleryThemes(c); c.micro = galleryMicro(c);
-    return (!CT.gfav || isFav(c.code)) && (!CT.gth.length || CT.gth.some(function (t) { return c.themes.indexOf(t) >= 0; })) &&
-      (!CT.gmicro || c.micro.indexOf(CT.gmicro) >= 0) && (!CT.gkind || galleryKindOf(c) === CT.gkind);
+  var raw = galleryRawAll(), org = raw.filter(function (c) { return c.hasTags; }), untag = raw.filter(function (c) { return !c.hasTags; });
+  var os = document.querySelector('[data-gsec="organized"]'); if (os) os.textContent = 'Organized · ' + org.length;
+  var us = document.querySelector('[data-gsec="untagged"]'); if (us) us.textContent = 'Needs tagging (Placeholder) · ' + untag.length;
+  [].forEach.call(document.querySelectorAll('[data-gmicro-pill]'), function (p) {
+    var m = p.getAttribute('data-gmicro-pill');
+    p.textContent = m ? shortMicro(m) + ' · ' + org.filter(function (c) { return c.micro.indexOf(m) >= 0; }).length : 'All micro-themes · ' + org.length;
   });
 }
-function gallerySig() { return CT.gth.slice().sort().join('|') + (CT.gfav ? '|fav' : '') + '|' + CT.gkind + '|' + CT.gmicro + '#' + galleryList().map(function (c) { return c.code; }).join(','); }
+function galleryList() {
+  var untagged = CT.gsec === 'untagged';
+  return galleryAll().filter(function (c) {
+    if (CT.gfav && !isFav(c.code)) return false;
+    if (CT.gkind && galleryKindOf(c) !== CT.gkind) return false;
+    if (untagged) return true;
+    return (!CT.gth.length || CT.gth.some(function (t) { return c.themes.indexOf(t) >= 0; })) &&
+      (!CT.gmicro || c.micro.indexOf(CT.gmicro) >= 0);
+  });
+}
+function gallerySig() { return CT.gsec + '|' + CT.gth.slice().sort().join('|') + (CT.gfav ? '|fav' : '') + '|' + CT.gkind + '|' + CT.gmicro + '#' + galleryList().map(function (c) { return c.code; }).join(','); }
 function galleryView() {
-  var all = galleryAll(), list = galleryList(), noVideo = IDEAS.filter(function (i) { return !i.refs.length; }).length;
-  var pill = function (val, label, on) { return '<button class="pill" data-gth="' + esc(val) + '" aria-pressed="' + on + '">' + esc(label) + '</button>'; };
+  var raw = galleryRawAll(), org = raw.filter(function (c) { return c.hasTags; }), untag = raw.filter(function (c) { return !c.hasTags; });
+  var all = CT.gsec === 'untagged' ? untag : org, list = galleryList();
+  var noVideo = readyIdeas().filter(function (i) { return !i.refs.length; }).length;
+  var secPills = '<button class="pill" data-gsec="organized" aria-pressed="' + (CT.gsec === 'organized') + '">Organized · ' + org.length + '</button>' +
+    '<button class="pill placeholder" data-gsec="untagged" aria-pressed="' + (CT.gsec === 'untagged') + '">Needs tagging (Placeholder) · ' + untag.length + '</button>';
   var favN = all.filter(function (c) { return isFav(c.code); }).length;
-  var pills = pill('', 'All · ' + all.length, !CT.gth.length) + '<button class="pill" data-gfav="1" aria-pressed="' + CT.gfav + '">♥ Favorites · ' + favN + '</button>' + allThemes().map(function (t) {
-    var n = all.filter(function (c) { return c.themes.indexOf(t) >= 0; }).length;
-    return pill(t, t + ' · ' + n, CT.gth.indexOf(t) >= 0);
-  }).join('');
+  var favBtn = '<button class="pill" data-gfav="1" aria-pressed="' + CT.gfav + '">♥ Favorites · ' + favN + '</button>';
   var kinds = [['', 'All formats'], ['carousel', 'Carousel'], ['reel', 'Reel']].map(function (k) {
     var n = k[0] ? all.filter(function (c) { return galleryKindOf(c) === k[0]; }).length : all.length;
     return '<button class="pill" data-gkind="' + k[0] + '" aria-pressed="' + (CT.gkind === k[0]) + '">' + k[1] + ' · ' + n + '</button>';
   }).join('');
-  var micros = {}; all.forEach(function (c) { c.micro.forEach(function (m) { micros[m] = (micros[m] || 0) + 1; }); });
-  var microSel = '<select data-gmicro="1" aria-label="Micro-theme"><option value="">Any micro-theme</option>' + Object.keys(micros).sort().map(function (m) {
-    return '<option value="' + esc(m) + '"' + (CT.gmicro === m ? ' selected' : '') + '>' + esc(m) + ' · ' + micros[m] + '</option>';
-  }).join('') + '</select>';
-  return '<div class="filters gfilters">' + pills + '</div>' +
-    '<div class="filters gfilters2">' + kinds + microSel + '</div>' +
+  var curTh = CT.gth[0] || '';
+  var themeSel = CT.gsec === 'organized' ? '<select data-gthsel="1" aria-label="Theme balance">' +
+    '<option value="">All themes (post balance)</option>' + allThemes().map(function (t) {
+      var n = org.filter(function (c) { return c.themes.indexOf(t) >= 0; }).length;
+      return '<option value="' + esc(t) + '"' + (curTh === t ? ' selected' : '') + '>' + esc(t) + ' · ' + n + '</option>';
+    }).join('') + '</select>' : '';
+  var micros = {}; org.forEach(function (c) { c.micro.forEach(function (m) { micros[m] = (micros[m] || 0) + 1; }); });
+  var microNames = Object.keys(micros).sort(function (a, b) { return micros[b] - micros[a] || a.localeCompare(b); });
+  var microBar = CT.gsec === 'organized' ? '<div class="filters gfilters">' +
+    '<button class="pill" data-gmicro-pill="" aria-pressed="' + (!CT.gmicro) + '">All micro-themes · ' + org.length + '</button>' +
+    microNames.map(function (m) {
+      var lbl = shortMicro(m);
+      return '<button class="pill" data-gmicro-pill="' + esc(m) + '" aria-pressed="' + (CT.gmicro === m) + '"' + (lbl !== m ? ' title="' + esc(m) + '"' : '') + '>' + esc(lbl) + ' · ' + micros[m] + '</button>';
+    }).join('') + '</div>' : '';
+  var notice = CT.gsec === 'untagged' ? '<p class="gplaceholder">Placeholder section: these ' + untag.length + ' saved videos still need micro-themes or themes. Tap any video to tag it and move it into Organized.</p>' : '';
+  return '<div class="filters gfilters2">' + secPills + favBtn + kinds + themeSel + '</div>' +
+    microBar + notice +
     '<div class="gbar"><span class="note">' + list.length + (list.length === 1 ? ' video' : ' videos') + (list.length < 8 ? ' · tap one to open it</span>' : ' · swipe or scroll sideways · tap one to open it</span><button class="btn" data-gpause="1" aria-pressed="' + GL.paused + '">' + (GL.paused ? 'Play' : 'Pause') + '</button>') + '</div>' +
-    (list.length ? '<div class="gstage" id="gstage" tabindex="0" aria-label="Gallery of content ideas. Use the left and right arrow keys to move."></div>' : '<p class="note">' + (CT.gfav ? (favN ? 'None of your favorites have these themes.' : 'No favorites yet. Tap a heart on any video.') : 'No videos have these themes yet.') + '</p>') +
-    (noVideo ? '<p class="note">' + noVideo + ' ideas have no video link, so they are not in the gallery.</p>' : '');
+    (list.length ? '<div class="gstage" id="gstage" tabindex="0" aria-label="Gallery of content ideas. Use the left and right arrow keys to move."></div>' : '<p class="note">' + (CT.gfav ? (favN ? 'None of your favorites match these filters.' : 'No favorites yet. Tap a heart on any video.') : 'No videos match these filters yet.') + '</p>') +
+    (noVideo ? '<p class="note">' + noVideo + ' ready ideas have no video link, so they are not in the gallery.</p>' : '');
 }
 function gallerySize() {
   var st = GL.stage; if (!st) return;
@@ -2664,7 +2756,8 @@ function tagPanel(i) {
     var brief = String(label).replace(/\s*\([^)]*\)\s*$/, '') || String(label);
     return '<button class="pill" data-ttag="' + field + '" data-tval="' + esc(val) + '"' + (brief !== String(label) ? ' title="' + esc(label) + '"' : '') + ' aria-pressed="' + on + '">' + esc(brief) + '</button>';
   };
-  var themes = allThemes().map(function (t) { return chk('themes', t, t, i.themes.indexOf(t) >= 0); }).join('');
+  var themePool = allThemes(); i.themes.forEach(function (t) { if (themePool.indexOf(t) < 0) themePool.push(t); });
+  var themes = themePool.map(function (t) { return chk('themes', t, t, i.themes.indexOf(t) >= 0); }).join('');
   var microAll = uniq('micro'); i.micro.forEach(function (m) { if (microAll.indexOf(m) < 0) microAll.push(m); });
   var locAll = uniq('location'); i.location.forEach(function (m) { if (locAll.indexOf(m) < 0) locAll.push(m); });
   var drop = function (key, title, n, body) {
@@ -2673,8 +2766,9 @@ function tagPanel(i) {
   var long = i.source !== 'muse' && (i.text || '').length >= 420;
   var notesBody = long ? '<p class="note" style="color:var(--fg)">' + esc(i.text) + '…</p><p class="note">This note is long. Edit it in Obsidian.</p>' :
     '<div class="tbody" style="display:block"><textarea id="tnotes" placeholder="Notes">' + esc(i.text || '') + '</textarea><div class="btnrow"><button class="btn" data-tnotes="1">Save note</button></div></div>';
-  return '<div class="tpanel"><div><p class="lab">Themes</p><div class="tpills">' + themes + '</div></div>' +
-    drop('micro', 'Micro themes', i.micro.length, '<div class="tbody">' + microAll.map(function (m) { return chk('micro', m, m, i.micro.indexOf(m) >= 0); }).join('') +
+  var museBar = i.source === 'muse' ? '<div class="btnrow" style="margin-top:0"><button class="btn" data-mstatset="approved" data-mid="' + esc(i.id) + '" aria-pressed="' + (i.museStatus === 'approved') + '">' + (i.museStatus === 'approved' ? '✓ In Gallery · Undo' : '✓ Good to go') + '</button><button class="btn" data-mstatset="skipped" data-mid="' + esc(i.id) + '" aria-pressed="' + (i.museStatus === 'skipped') + '">' + (i.museStatus === 'skipped' ? 'Skipped · Undo' : 'Skip') + '</button></div>' : '';
+  return '<div class="tpanel">' + museBar + '<div><p class="lab">Themes (for tracking posts)</p><div class="tpills">' + themes + '</div></div>' +
+    drop('micro', 'Micro themes (for finding ideas)', i.micro.length, '<div class="tbody">' + microAll.map(function (m) { return chk('micro', m, shortMicro(m), i.micro.indexOf(m) >= 0); }).join('') +
       '<span class="tnew"><input id="tnewmicro" placeholder="New tag" maxlength="40"><button class="btn" data-tadd="1">Add</button></span></div>') +
     drop('loc', 'Location', i.location.length, '<div class="tbody">' + locAll.map(function (m) { return chk('location', m, shortLoc(m), i.location.indexOf(m) >= 0); }).join('') +
       '<span class="tnew"><input id="tnewloc" placeholder="New location" maxlength="40"><button class="btn" data-taddloc="1">Add</button></span></div>') +
@@ -2682,7 +2776,7 @@ function tagPanel(i) {
     '<p class="note" id="tmsg">' + esc(CT.tmsg || (window.__TAGGER ? 'Saves to the note as you tap.' : 'Saves as you tap.')) + '</p></div>';
 }
 function tagSave(i, field, value) {
-  if (field !== 'notes') value = value.map(function (v) { return String(v).replace(/[\[\]"|\n\r]/g, '').trim(); }).filter(function (v, at, all) { return v && all.indexOf(v) === at; });
+  if (Array.isArray(value)) value = value.map(function (v) { return String(v).replace(/[\[\]"|\n\r]/g, '').trim(); }).filter(function (v, at, all) { return v && all.indexOf(v) === at; });
   if (!window.__TAGGER || i.source === 'muse') { tagStore(i, field, value); return; }
   CT.tmsg = 'Saving…'; var m = document.getElementById('tmsg'); if (m) m.textContent = CT.tmsg;
   return fetch('/api/tag', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: i.path, field: field, value: value }) })
@@ -2713,8 +2807,11 @@ function drawerRender() {
 }
 document.addEventListener('click', function (e) {
   var t = e.target, b;
-  if ((b = t.closest('[data-gth]'))) { var gth = b.getAttribute('data-gth'), gi = CT.gth.indexOf(gth); if (!gth) CT.gth = []; else if (gi >= 0) CT.gth.splice(gi, 1); else CT.gth.push(gth); GL.offset = 0; var sx = (document.querySelector('.gfilters') || {}).scrollLeft || 0; show(); var gf = document.querySelector('.gfilters'); if (gf) gf.scrollLeft = sx; return; }
+  if ((b = t.closest('[data-gsec]'))) { CT.gsec = b.getAttribute('data-gsec'); GL.offset = 0; show(); return; }
+  if ((b = t.closest('[data-gmicro-pill]'))) { var gm = b.getAttribute('data-gmicro-pill'); CT.gmicro = (CT.gmicro === gm || !gm) ? '' : gm; GL.offset = 0; var sx = (document.querySelector('.gfilters') || {}).scrollLeft || 0; show(); var gf = document.querySelector('.gfilters'); if (gf) gf.scrollLeft = sx; return; }
+  if ((b = t.closest('[data-gth]'))) { var gth = b.getAttribute('data-gth'), gi = CT.gth.indexOf(gth); if (!gth) CT.gth = []; else if (gi >= 0) CT.gth.splice(gi, 1); else CT.gth.push(gth); GL.offset = 0; show(); return; }
   if ((b = t.closest('[data-gkind]'))) { CT.gkind = b.getAttribute('data-gkind'); GL.offset = 0; show(); return; }
+  if ((b = t.closest('[data-pkind]'))) { CT.pkind = b.getAttribute('data-pkind'); show(); return; }
   if ((b = t.closest('[data-gpause]'))) { GL.paused = !GL.paused; b.textContent = GL.paused ? 'Play' : 'Pause'; b.setAttribute('aria-pressed', GL.paused); return; }
   if ((b = t.closest('[data-bd]'))) { if (!b.disabled) bdButton(b.getAttribute('data-bd')); return; }
   if ((b = t.closest('[data-mbclose]'))) { MB.view = null; mbShow(); return; }
@@ -2738,6 +2835,12 @@ document.addEventListener('click', function (e) {
   if ((b = t.closest('[data-igretry]'))) { drawerRender(); dayModalRender(); igProcess(true); return; }
   if ((b = t.closest('[data-cview]'))) { CT.view = b.getAttribute('data-cview'); show(); return; }
   if ((b = t.closest('[data-mth]'))) { CT.mth = b.getAttribute('data-mth'); show(); return; }
+  if ((b = t.closest('[data-mstat]'))) { CT.mstat = b.getAttribute('data-mstat'); CT.mth = ''; show(); return; }
+  if ((b = t.closest('[data-mstatset]'))) {
+    var ms = b.getAttribute('data-mstatset'), mi0 = IDEA_BY[b.getAttribute('data-mid')];
+    if (mi0) { var nxt0 = (mi0.museStatus || 'inbox') === ms ? 'inbox' : ms; tagSave(mi0, 'museStatus', nxt0); }
+    return;
+  }
   if ((b = t.closest('[data-mexp]'))) { var mk = b.getAttribute('data-mexp'), mid = b.getAttribute('data-mid'); MS[mk][mid] = !MS[mk][mid]; museRefreshCard(mid); return; }
   if ((b = t.closest('[data-mtag]'))) {
     var mi = IDEA_BY[b.getAttribute('data-mid')], mf = b.getAttribute('data-mtag'), mv = b.getAttribute('data-mval');
@@ -2820,6 +2923,7 @@ document.addEventListener('input', function (e) {
   if (id === 'cq-fw') { CT.fw.q = e.target.value; graphRefresh(); }
 });
 document.addEventListener('change', function (e) {
+  if (e.target.matches && e.target.matches('[data-gthsel]')) { CT.gth = e.target.value ? [e.target.value] : []; GL.offset = 0; show(); return; }
   if (e.target.matches && e.target.matches('[data-gmicro]')) { CT.gmicro = e.target.value; GL.offset = 0; show(); return; }
   var t = e.target, f = t.getAttribute && t.getAttribute('data-cf');
   var note = t.getAttribute && t.getAttribute('data-dnote');
@@ -2893,17 +2997,6 @@ function show() {
 document.addEventListener('click', function (e) {
   var d = e.target.closest('[data-postdel]');
   if (d) { if (DB) del('items', d.getAttribute('data-postdel')); return; }
-  var b = e.target.closest('[data-postadd]'); if (!b || !DB) return;
-  var msg = document.getElementById('pstmsg'), link = (document.getElementById('pstlink').value || '').trim();
-  var m = /^https:\/\/(?:www\.)?instagram\.com\/(?:[\w.]+\/)?(p|reel|tv)\/([\w-]+)/i.exec(link);
-  if (!m) { msg.textContent = 'Paste an Instagram post or reel link.'; return; }
-  var code = m[2], kind = m[1].toLowerCase() === 'p' ? 'p' : 'reel';
-  if (allPosts().some(function (p) { return p[0] === code; })) { msg.textContent = 'That post is already in Posted.'; return; }
-  var title = (document.getElementById('psttitle').value || '').trim().slice(0, 120) || 'Post', date = document.getElementById('pstdate').value || ymd(todayD());
-  var slot = document.getElementById('pstslot').value;
-  add('items', { kind: 'posted', code: code, igKind: kind, title: title, date: date, type: kind === 'reel' ? 'Reel' : 'Carousel', likes: 0, comments: 0, ideaSlot: slot });
-  if (slot) put('items', slot, { done: true });
-  msg.textContent = 'Added.';
 });
 var PENDING_RENDER = false;
 function render() {
