@@ -1147,6 +1147,7 @@ body .mcard .pill { min-height: 22px; padding: 2px 7px; font-size: 10.5px; line-
 .msummary { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; align-items: center; }
 .mactions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; }
 .mbadge-ok { font-weight: 600; }
+.mwho { border: 1px solid var(--g-stroke-strong, var(--line)); border-radius: 999px; padding: 1px 8px; font-weight: 600; color: var(--fg); }
 @media (max-width: 600px) { .mcard { padding: 12px 10px; } }
 </style>
 <div class="shell" id="hq-shell">
@@ -1489,7 +1490,7 @@ var CT = {
   view: 'plan', sub: 'web', month: null, day: null, open: null, ref: 0,
   fw: { theme: [], micro: '', loc: '', coll: '', q: '' },
   fl: { theme: [], micro: '', loc: '', coll: '', q: '' },
-  tag: 'Untagged', mth: '', mstat: 'inbox', pkind: '', tg: { micro: false, loc: false, notes: false }, tmsg: ''
+  tag: 'Untagged', mth: '', mstat: 'inbox', mwho: '', pkind: '', tg: { micro: false, loc: false, notes: false }, tmsg: ''
 };
 var MS = { open: {}, micro: {}, loc: {}, sig: '' };
 // ---------- favorites and tags ----------
@@ -1503,6 +1504,12 @@ function isMuseApproved(i) { return i.source !== 'muse' || i.museStatus === 'app
 function readyIdeas() { return IDEAS.filter(isMuseApproved); }
 function hasAnyTag(i) { return (i.themes && i.themes.length > 0) || (i.micro && i.micro.length > 0); }
 function shortMicro(m) { return String(m || '').replace(/\s*\([^)]*\)\s*$/, '') || String(m || ''); }
+function ideaWho(i) {
+  var a = String((i && i.author) || '').toLowerCase();
+  if (a === 'conor' || /^conor-/.test((i && i.id) || '')) return 'Conor';
+  if (a === 'teo') return 'Teo';
+  return a ? a.charAt(0).toUpperCase() + a.slice(1) : '';
+}
 function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
 // a tag edit made here wins only while the note still says what it said when the edit was made
 function applyTagEdits() {
@@ -2110,7 +2117,7 @@ function ideaCards() {
   return list.slice(0, 120).map(function (i) {
     return '<button class="idea' + (planned[i.id] ? ' planned' : '') + '" data-cidea="' + i.id + '"><b>' + esc(i.name) + '</b>' +
       (i.text ? '<span class="ex">' + esc(i.text) + '</span>' : '') +
-      '<span class="meta">' + esc([i.micro[0] ? shortMicro(i.micro[0]) : (i.themes[0] || 'needs tags'), i.location[0] ? shortLoc(i.location[0]) : '', i.refs.length ? 'video' : ''].filter(Boolean).join(' · ')) + '</span></button>';
+      '<span class="meta">' + esc([ideaWho(i) ? 'From ' + ideaWho(i) : '', i.micro[0] ? shortMicro(i.micro[0]) : (i.themes[0] || 'needs tags'), i.location[0] ? shortLoc(i.location[0]) : '', i.refs.length ? 'video' : ''].filter(Boolean).join(' · ')) + '</span></button>';
   }).join('') + (list.length > 120 ? '<p class="note">Showing 120 of ' + list.length + '. Narrow the filters.</p>' : '');
 }
 function opts(list, cur, label, fmt) { return '<option value="">' + label + '</option>' + list.map(function (x) { return '<option' + (x === cur ? ' selected' : '') + ' value="' + esc(x) + '">' + esc(fmt ? fmt(x) : shortLoc(x)) + '</option>'; }).join(''); }
@@ -2140,7 +2147,7 @@ function tagsView() {
   var cards = list.length ? list.slice(0, 120).map(function (i) {
     return '<button class="idea" data-cidea="' + i.id + '"><b>' + esc(i.name) + '</b>' +
       (i.text ? '<span class="ex">' + esc(i.text) + '</span>' : '') +
-      '<span class="meta">' + esc([i.micro.slice(0, 2).map(shortMicro).join(', ') || i.themes.join(', ') || 'needs tags', i.refs.length ? 'video' : ''].filter(Boolean).join(' · ')) + '</span></button>';
+      '<span class="meta">' + esc([ideaWho(i) ? 'From ' + ideaWho(i) : '', i.micro.slice(0, 2).map(shortMicro).join(', ') || i.themes.join(', ') || 'needs tags', i.refs.length ? 'video' : ''].filter(Boolean).join(' · ')) + '</span></button>';
   }).join('') + (list.length > 120 ? '<p class="note">Showing 120 of ' + list.length + '.</p>' : '') : '<p class="note">Nothing here. Everything is tagged.</p>';
   return '<div class="filters">' + pills + '</div>' + head + '<div class="ideas">' + cards + '</div>';
 }
@@ -2344,12 +2351,13 @@ function museIdeas(stat) {
 }
 function museFiltered() {
   return museIdeas(CT.mstat).filter(function (i) {
+    if (CT.mwho && String(i.author || '').toLowerCase() !== CT.mwho) return false;
     if (!CT.mth) return true;
     if (CT.mth === '__untagged__') return !i.themes.length;
     return i.themes.indexOf(CT.mth) >= 0;
   });
 }
-function museSig() { return CT.mstat + '|' + CT.mth + '|' + museFiltered().map(function (i) { return i.id + ':' + (i.museStatus || 'inbox'); }).join(','); }
+function museSig() { return CT.mstat + '|' + CT.mwho + '|' + CT.mth + '|' + museFiltered().map(function (i) { return i.id + ':' + (i.museStatus || 'inbox'); }).join(','); }
 function museTagsHtml(i) {
   var pill = function (field, val, label, on, cls) {
     return '<button class="pill' + (cls ? ' ' + cls : '') + '" data-mtag="' + field + '" data-mid="' + esc(i.id) + '" data-mval="' + esc(val) + '" aria-pressed="' + on + '"' + (label !== val ? ' title="' + esc(val) + '"' : '') + '>' + esc(label) + '</button>';
@@ -2410,13 +2418,15 @@ function museMediaHtml(i) {
 function museCardHtml(i) {
   var u = i.refs[0] || '';
   var media = museMediaHtml(i);
+  var who = ideaWho(i);
+  var whoBadge = who ? '<span class="mwho">From ' + esc(who) + '</span>' : '';
   var meta = [i.account, i.date].filter(Boolean).map(esc).join(' · ');
   var igLink = u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">Open on IG ↗</a>' : '';
   var metaParts = [meta, igLink].filter(Boolean).join(' · ');
   return '<article class="mcard" data-mid="' + esc(i.id) + '">' +
     '<div class="mbody">' +
       '<div class="mhead"><h3><button class="mlink" data-cidea="' + esc(i.id) + '">' + esc(i.name) + '</button></h3>' +
-      '<div class="mmeta">' + (metaParts ? '<span>' + metaParts + '</span>' : '') + '<button class="pill" data-cidea="' + esc(i.id) + '">Details</button></div></div>' +
+      '<div class="mmeta">' + whoBadge + (metaParts ? '<span>' + metaParts + '</span>' : '') + '<button class="pill" data-cidea="' + esc(i.id) + '">Details</button></div></div>' +
       '<div class="mtags" data-mtags="' + esc(i.id) + '">' + museTagsHtml(i) + '</div>' +
     '</div>' +
     '<div class="mmedia">' + media + '</div></article>';
@@ -2428,19 +2438,26 @@ function museRefreshCard(id) {
 function museSyncTags() {
   museFiltered().forEach(function (i) { museRefreshCard(i.id); });
   var all = museIdeas('all'), curList = museIdeas(CT.mstat);
-  var sc = { inbox: 0, approved: 0, skipped: 0 };
+  var sc = { inbox: 0, approved: 0, skipped: 0 }, wc = { teo: 0, conor: 0 };
   all.forEach(function (i) { var s = i.museStatus || 'inbox'; sc[s] = (sc[s] || 0) + 1; });
+  curList.forEach(function (i) { var a = String(i.author || '').toLowerCase(); if (a) wc[a] = (wc[a] || 0) + 1; });
   [].forEach.call(document.querySelectorAll('[data-mstat]'), function (b) {
     var k = b.getAttribute('data-mstat');
     b.setAttribute('aria-pressed', CT.mstat === k);
     b.textContent = (k === 'inbox' ? 'Needs review · ' + sc.inbox : k === 'approved' ? 'Good to go · ' + sc.approved : k === 'skipped' ? 'Skipped · ' + sc.skipped : 'All · ' + all.length);
   });
+  [].forEach.call(document.querySelectorAll('[data-mwho]'), function (b) {
+    var w = b.getAttribute('data-mwho');
+    b.setAttribute('aria-pressed', CT.mwho === w);
+    b.textContent = w === 'teo' ? 'From Teo · ' + (wc.teo || 0) : w === 'conor' ? 'From Conor · ' + (wc.conor || 0) : 'All savers · ' + curList.length;
+  });
+  var byWho = CT.mwho ? curList.filter(function (i) { return String(i.author || '').toLowerCase() === CT.mwho; }) : curList;
   var counts = {}, untagged = 0;
-  curList.forEach(function (i) { if (!i.themes.length) untagged++; i.themes.forEach(function (t) { counts[t] = (counts[t] || 0) + 1; }); });
+  byWho.forEach(function (i) { if (!i.themes.length) untagged++; i.themes.forEach(function (t) { counts[t] = (counts[t] || 0) + 1; }); });
   [].forEach.call(document.querySelectorAll('[data-mth]'), function (b) {
     var k = b.getAttribute('data-mth');
     b.setAttribute('aria-pressed', CT.mth === k);
-    if (!k) b.textContent = 'All themes · ' + curList.length;
+    if (!k) b.textContent = 'All themes · ' + byWho.length;
     else if (k === '__untagged__') b.textContent = 'Untagged · ' + untagged;
     else b.textContent = k + ' · ' + (counts[k] || 0);
   });
@@ -2449,15 +2466,21 @@ function museView() {
   var all = museIdeas('all');
   MS.sig = museSig();
   if (!all.length) return '<p class="note">No Muse ideas synced yet. Run <code>sync_muse.py</code> to pull from <code>tberbs443/staatus-content-ideas</code>.</p>';
-  var sc = { inbox: 0, approved: 0, skipped: 0 };
+  var sc = { inbox: 0, approved: 0, skipped: 0 }, wc = { teo: 0, conor: 0 };
   all.forEach(function (i) { var s = i.museStatus || 'inbox'; sc[s] = (sc[s] || 0) + 1; });
   var statPills = [['inbox', 'Needs review · ' + sc.inbox], ['approved', 'Good to go · ' + sc.approved], ['skipped', 'Skipped · ' + sc.skipped], ['all', 'All · ' + all.length]].map(function (p) {
     return '<button class="pill" data-mstat="' + p[0] + '" aria-pressed="' + (CT.mstat === p[0]) + '">' + p[1] + '</button>';
   }).join('');
   var list = museFiltered(), curList = museIdeas(CT.mstat);
+  curList.forEach(function (i) { var a = String(i.author || '').toLowerCase(); if (a) wc[a] = (wc[a] || 0) + 1; });
+  var whoPills = (wc.teo || wc.conor) ? '<div class="filters mfilters">' +
+    [['', 'All savers · ' + curList.length], ['teo', 'From Teo · ' + (wc.teo || 0)], ['conor', 'From Conor · ' + (wc.conor || 0)]].filter(function (p, idx) { return idx === 0 || wc[p[0]] > 0 || CT.mwho === p[0]; }).map(function (p) {
+      return '<button class="pill" data-mwho="' + p[0] + '" aria-pressed="' + (CT.mwho === p[0]) + '">' + p[1] + '</button>';
+    }).join('') + '</div>' : '';
+  var byWho = CT.mwho ? curList.filter(function (i) { return String(i.author || '').toLowerCase() === CT.mwho; }) : curList;
   var counts = {}, untagged = 0, themeList = [];
-  curList.forEach(function (i) { if (!i.themes.length) untagged++; i.themes.forEach(function (t) { if (!counts[t]) themeList.push(t); counts[t] = (counts[t] || 0) + 1; }); });
-  var pills = '<button class="pill" data-mth="" aria-pressed="' + (!CT.mth) + '">All themes · ' + curList.length + '</button>' +
+  byWho.forEach(function (i) { if (!i.themes.length) untagged++; i.themes.forEach(function (t) { if (!counts[t]) themeList.push(t); counts[t] = (counts[t] || 0) + 1; }); });
+  var pills = '<button class="pill" data-mth="" aria-pressed="' + (!CT.mth) + '">All themes · ' + byWho.length + '</button>' +
     (untagged ? '<button class="pill" data-mth="__untagged__" aria-pressed="' + (CT.mth === '__untagged__') + '">Untagged · ' + untagged + '</button>' : '') +
     themeList.map(function (t) {
       return '<button class="pill" data-mth="' + esc(t) + '" aria-pressed="' + (CT.mth === t) + '">' + esc(t) + ' · ' + counts[t] + '</button>';
@@ -2467,7 +2490,7 @@ function museView() {
   var emptyMsg = CT.mstat === 'inbox' ? '<p class="note mnote">All caught up — every Muse idea has been reviewed. Check <b>Good to go</b> or <b>Skipped</b> above anytime.</p>'
     : '<p class="note mnote">No Muse ideas match this filter.</p>';
   var cards = list.length ? list.map(museCardHtml).join('') : emptyMsg;
-  return '<div class="filters mfilters">' + statPills + '</div>' +
+  return '<div class="filters mfilters">' + statPills + '</div>' + whoPills +
     (curList.length ? '<div class="filters mfilters">' + pills + '</div>' : '') +
     '<div class="mgrid" id="musegrid">' + cards + '</div>' + syncNote;
 }
@@ -2798,10 +2821,11 @@ function drawerRender() {
   el.className = 'on';
   var code = videoCode(i.refs[Math.min(CT.ref, i.refs.length - 1)]);
   var fav = code ? '<div class="btnrow"><button class="btn favbtn" data-fav="' + code + '" data-favidea="' + i.id + '" aria-pressed="' + isFav(code) + '">' + (isFav(code) ? '♥ Favorited' : '♡ Favorite this video') + '</button></div>' : '';
+  var who = ideaWho(i);
   var main = plan + fav + '<div class="btnrow"><button class="btn" data-mbboard="' + i.id + '">Open moodboard →</button></div>' + previewHtml(i) + (other ? '<p class="note">' + other + '</p>' : '') +
-    '<p class="note">Vault note: ' + esc(i.path) + '</p>';
+    '<p class="note">' + (i.source === 'muse' ? 'Muse upload (' + esc(who || 'Shared') + '): ' : 'Vault note: ') + esc(i.path) + '</p>';
   el.innerHTML = '<div class="veil" data-cclose="1"></div><div class="sheet wide"><button class="btn x" data-cclose="1" aria-label="Close">×</button><h3>' + esc(i.name) + '</h3>' +
-    '<div class="tags">' + tags.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + (i.tagged ? '' : '<span>needs tagging</span>') + '</div>' +
+    '<div class="tags">' + (who ? '<span>From ' + esc(who) + '</span>' : '') + tags.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + (i.tagged ? '' : '<span>needs tagging</span>') + '</div>' +
     '<div class="tgrid">' + tagPanel(i) + '<div style="min-width:0">' + main + '</div></div></div>';
   igProcess();
 }
@@ -2835,7 +2859,8 @@ document.addEventListener('click', function (e) {
   if ((b = t.closest('[data-igretry]'))) { drawerRender(); dayModalRender(); igProcess(true); return; }
   if ((b = t.closest('[data-cview]'))) { CT.view = b.getAttribute('data-cview'); show(); return; }
   if ((b = t.closest('[data-mth]'))) { CT.mth = b.getAttribute('data-mth'); show(); return; }
-  if ((b = t.closest('[data-mstat]'))) { CT.mstat = b.getAttribute('data-mstat'); CT.mth = ''; show(); return; }
+  if ((b = t.closest('[data-mwho]'))) { CT.mwho = b.getAttribute('data-mwho'); CT.mth = ''; show(); return; }
+  if ((b = t.closest('[data-mstat]'))) { CT.mstat = b.getAttribute('data-mstat'); CT.mwho = ''; CT.mth = ''; show(); return; }
   if ((b = t.closest('[data-mstatset]'))) {
     var ms = b.getAttribute('data-mstatset'), mi0 = IDEA_BY[b.getAttribute('data-mid')];
     if (mi0) { var nxt0 = (mi0.museStatus || 'inbox') === ms ? 'inbox' : ms; tagSave(mi0, 'museStatus', nxt0); }
