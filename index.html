@@ -268,8 +268,14 @@ form.inline input { flex: 1 1 140px; }
 #drawer .likerow { margin: 0 0 6px; gap: 6px; flex-wrap: wrap; align-items: center; }
 #drawer .likebox { width: min(460px, 100%); }
 .slidebtn { height: 24px !important; min-height: 24px !important; padding: 2px 10px !important; font-size: 11px !important; line-height: 1.2 !important; white-space: nowrap; flex: 0 0 auto; }
-.slidebar { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; align-items: center; margin: 0 0 8px; }
+.slidebar { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; align-items: center; margin: 0 0 6px; }
 .slidebar .pill { min-height: 22px; padding: 1px 7px; font-size: 10.5px; line-height: 1.2; }
+.slidenotes { display: flex; flex-direction: column; gap: 4px; width: min(560px, 100%); margin: 0 auto 10px; }
+.snrow { display: flex; align-items: center; gap: 6px; }
+.snlab { flex: 0 0 54px; font-size: 10.5px; font-weight: 600; color: var(--fg); opacity: .78; text-align: right; white-space: nowrap; }
+.snrow .likebox { flex: 1 1 auto; width: auto; min-width: 0; }
+.sndel { flex: 0 0 auto; width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 1px solid var(--g-stroke, var(--line)); background: none; color: var(--mute); font-size: 13px; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.sndel:hover { color: var(--fg); border-color: var(--fg); }
 .mslides { font-size: 10px; opacity: .8; border: 1px solid var(--g-stroke, var(--line)); border-radius: 999px; padding: 1px 7px; }
 #utoast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 90; display: none; align-items: center; gap: 10px; padding: 8px 14px; border: 1px solid var(--g-stroke-strong, var(--line)); border-radius: 999px; background: rgba(20, 30, 42, 0.94); color: var(--g-text, var(--fg)); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 0 8px 28px rgba(0,0,0,.35); font-size: 13px; max-width: min(92vw, 480px); }
 #utoast.on { display: flex; }
@@ -1519,13 +1525,14 @@ var CT = {
 };
 var MS = { open: {}, micro: {}, loc: {}, sig: '' };
 // ---------- favorites and tags ----------
-var FIELDS_T = ['themes', 'micro', 'location', 'text', 'museStatus', 'likeNote', 'slides'];
+var FIELDS_T = ['themes', 'micro', 'location', 'text', 'museStatus', 'likeNote', 'slides', 'slideNotes'];
 var IDEA_ORIG = {};
 IDEAS.forEach(function (i) {
   i.museStatus = i.source === 'muse' ? 'inbox' : 'approved';
   i.likeNote = i.likeNote || '';
   i.slides = Array.isArray(i.slides) ? i.slides.slice() : [];
-  IDEA_ORIG[i.id] = { themes: i.themes.slice(), micro: i.micro.slice(), location: i.location.slice(), text: i.text || '', museStatus: i.museStatus, likeNote: i.likeNote, slides: i.slides.slice() };
+  i.slideNotes = (i.slideNotes && typeof i.slideNotes === 'object') ? Object.assign({}, i.slideNotes) : {};
+  IDEA_ORIG[i.id] = { themes: i.themes.slice(), micro: i.micro.slice(), location: i.location.slice(), text: i.text || '', museStatus: i.museStatus, likeNote: i.likeNote, slides: i.slides.slice(), slideNotes: Object.assign({}, i.slideNotes) };
 });
 function isMuseApproved(i) { return i.source !== 'muse' || i.museStatus === 'approved'; }
 function readyIdeas() { return IDEAS.filter(isMuseApproved); }
@@ -2455,7 +2462,8 @@ function museCardHtml(i) {
   var meta = [i.account, i.date].filter(Boolean).map(esc).join(' · ');
   var igLink = u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">Open on IG ↗</a>' : '';
   var metaParts = [meta, igLink].filter(Boolean).join(' · ');
-  var slideBadge = (i.slides && i.slides.length) ? '<span class="mslides">Slide' + (i.slides.length > 1 ? 's ' : ' ') + i.slides.join(', ') + '</span>' : '';
+  var slideTip = (i.slides && i.slides.length && i.slideNotes) ? i.slides.map(function (s) { return 'Slide ' + s + (i.slideNotes[s] ? ': ' + i.slideNotes[s] : ''); }).join(' | ') : '';
+  var slideBadge = (i.slides && i.slides.length) ? '<span class="mslides"' + (slideTip ? ' title="' + esc(slideTip) + '"' : '') + '>Slide' + (i.slides.length > 1 ? 's ' : ' ') + i.slides.join(', ') + '</span>' : '';
   return '<article class="mcard" data-mid="' + esc(i.id) + '">' +
     '<div class="mbody">' +
       '<div class="mhead"><h3><button class="mlink" data-cidea="' + esc(i.id) + '">' + esc(i.name) + '</button></h3>' +
@@ -2928,11 +2936,11 @@ function tagPanel(i) {
 }
 function tagSave(i, field, value) {
   if (Array.isArray(value)) value = value.map(function (v) { return String(v).replace(/[\[\]"|\n\r]/g, '').trim(); }).filter(function (v, at, all) { return v && all.indexOf(v) === at; });
-  if (!window.__TAGGER || i.source === 'muse' || field === 'likeNote' || field === 'museStatus' || field === 'slides') { tagStore(i, field, value); return; }
+  if (!window.__TAGGER || i.source === 'muse' || field === 'likeNote' || field === 'museStatus' || field === 'slides' || field === 'slideNotes') { tagStore(i, field, value); return; }
   CT.tmsg = 'Saving…'; var m = document.getElementById('tmsg'); if (m) m.textContent = CT.tmsg;
   return fetch('/api/tag', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: i.path, field: field, value: value }) })
     .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Could not save.'); return j; }); })
-    .then(function (j) { i.themes = j.themes; i.micro = j.micro; i.location = j.location; i.text = j.text; i.tagged = j.tagged; IDEA_ORIG[i.id] = { themes: j.themes.slice(), micro: j.micro.slice(), location: j.location.slice(), text: j.text, museStatus: i.museStatus, likeNote: i.likeNote || '', slides: (i.slides || []).slice() }; CT.tmsg = 'Saved to the note.'; show(); drawerRender(); })
+    .then(function (j) { i.themes = j.themes; i.micro = j.micro; i.location = j.location; i.text = j.text; i.tagged = j.tagged; IDEA_ORIG[i.id] = { themes: j.themes.slice(), micro: j.micro.slice(), location: j.location.slice(), text: j.text, museStatus: i.museStatus, likeNote: i.likeNote || '', slides: (i.slides || []).slice(), slideNotes: Object.assign({}, i.slideNotes || {}) }; CT.tmsg = 'Saved to the note.'; show(); drawerRender(); })
     .catch(function (e) { CT.tmsg = 'Not saved: ' + e.message; drawerRender(); });
 }
 var SLIDE_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20 };
@@ -2974,7 +2982,8 @@ function drawerRender() {
   var selSlides = (i.slides || []).slice().sort(function (a, b) { return a - b; });
   var showSlide = isCarouselIdea(i);
   var slideBtn = showSlide ? '<button class="pill slidebtn" data-slidetog="1" aria-expanded="' + !!CT.slideOpen + '">' + (selSlides.length ? 'Slide' + (selSlides.length > 1 ? 's ' : ' ') + selSlides.join(', ') : 'Which slide?') + (CT.slideOpen ? ' ▴' : ' ▾') + '</button>' : '';
-  var slideBar = '';
+  var slideBar = '', slideNotesHtml = '';
+  var sNotes = (i.slideNotes && typeof i.slideNotes === 'object') ? i.slideNotes : {};
   if (showSlide && CT.slideOpen) {
     var scount = slideCountOf(i), sp = '';
     for (var sn = 1; sn <= scount; sn++) {
@@ -2984,7 +2993,14 @@ function drawerRender() {
     if (selSlides.length) sp += '<button class="pill" data-slideclear="1">Clear</button>';
     slideBar = '<div class="slidebar">' + sp + '</div>';
   }
-  var likeRow = '<div class="likerow"><input type="text" class="likebox" data-mlike="' + esc(i.id) + '" value="' + esc(i.likeNote || '') + '" placeholder="What I like about this post" aria-label="What I like about this post">' + slideBtn + '</div>' + slideBar;
+  if (showSlide && selSlides.length) {
+    slideNotesHtml = '<div class="slidenotes">' + selSlides.map(function (sn2) {
+      return '<div class="snrow"><span class="snlab">Slide ' + sn2 + '</span>' +
+        '<input type="text" class="likebox" data-slidenote="' + sn2 + '" data-slideidea="' + esc(i.id) + '" value="' + esc(sNotes[sn2] || '') + '" placeholder="What I like about slide ' + sn2 + '" aria-label="What I like about slide ' + sn2 + '">' +
+        '<button class="sndel" data-sliderm="' + sn2 + '" title="Remove slide ' + sn2 + '" aria-label="Remove slide ' + sn2 + '">×</button></div>';
+    }).join('') + '</div>';
+  }
+  var likeRow = '<div class="likerow"><input type="text" class="likebox" data-mlike="' + esc(i.id) + '" value="' + esc(i.likeNote || '') + '" placeholder="What I like about this post" aria-label="What I like about this post">' + slideBtn + '</div>' + slideBar + slideNotesHtml;
   el.innerHTML = '<div class="veil" data-cclose="1"></div><div class="sheet wide"><button class="btn x" data-cclose="1" aria-label="Close">×</button><h3>' + esc(i.name) + '</h3>' +
     '<div class="tags">' + (who ? '<span>From ' + esc(who) + '</span>' : '') + tags.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + (i.tagged ? '' : '<span>needs tagging</span>') + '</div>' +
     likeRow +
@@ -3072,10 +3088,23 @@ document.addEventListener('click', function (e) {
   if ((b = t.closest('[data-slidepick]'))) {
     var si = IDEA_BY[CT.open], snum = +b.getAttribute('data-slidepick');
     if (si && snum) {
-      var scur = (si.slides || []).slice(), sat = scur.indexOf(snum);
-      if (sat >= 0) scur.splice(sat, 1); else scur.push(snum);
+      var scur = (si.slides || []).slice(), sat = scur.indexOf(snum), added = sat < 0;
+      if (!added) scur.splice(sat, 1); else scur.push(snum);
       scur.sort(function (a, b2) { return a - b2; });
       tagSave(si, 'slides', scur);
+      drawerRender();
+      if (added) {
+        var inpS = document.querySelector('[data-slidenote="' + snum + '"][data-slideidea="' + si.id + '"]');
+        if (inpS) inpS.focus();
+      }
+    }
+    return;
+  }
+  if ((b = t.closest('[data-sliderm]'))) {
+    var siR = IDEA_BY[CT.open], rnum = +b.getAttribute('data-sliderm');
+    if (siR && rnum) {
+      var scurR = (siR.slides || []).filter(function (x) { return +x !== rnum; });
+      tagSave(siR, 'slides', scurR);
       drawerRender();
     }
     return;
@@ -3132,6 +3161,7 @@ document.addEventListener('keydown', function (e) {
   if (e.key === 'Enter' && !e.isComposing && e.target.getAttribute && e.target.getAttribute('data-dnote')) { e.target.blur(); return; }
   if (e.key === 'Enter' && e.target.id === 'tnewmicro') { document.querySelector('[data-tadd]').click(); return; }
   if (e.key === 'Enter' && e.target.id === 'tnewloc') { document.querySelector('[data-taddloc]').click(); return; }
+  if (e.key === 'Enter' && e.target.getAttribute && e.target.getAttribute('data-slidenote')) { e.target.blur(); return; }
   if (e.key === 'Enter' && e.target.getAttribute && e.target.getAttribute('data-mlike')) { e.target.blur(); return; }
   if (e.key === 'Enter' && e.target.getAttribute && e.target.getAttribute('data-mnew')) {
     var mf3 = e.target.getAttribute('data-mnew'), mid3 = e.target.getAttribute('data-mid');
@@ -3150,6 +3180,17 @@ document.addEventListener('input', function (e) {
   if (id === 'cq-fw') { CT.fw.q = e.target.value; graphRefresh(); }
 });
 document.addEventListener('change', function (e) {
+  if (e.target.matches && e.target.matches('[data-slidenote]')) {
+    var sni = IDEA_BY[e.target.getAttribute('data-slideidea')], snk = e.target.getAttribute('data-slidenote');
+    if (sni && snk) {
+      var nv = e.target.value.trim(), nobj = Object.assign({}, sni.slideNotes || {});
+      if ((nobj[snk] || '') !== nv) {
+        if (nv) nobj[snk] = nv; else delete nobj[snk];
+        tagSave(sni, 'slideNotes', nobj);
+      }
+    }
+    return;
+  }
   if (e.target.matches && e.target.matches('[data-mlike]')) {
     var li = IDEA_BY[e.target.getAttribute('data-mlike')];
     if (li) { var lv = e.target.value.trim(); if (lv !== (li.likeNote || '')) tagSave(li, 'likeNote', lv); }
