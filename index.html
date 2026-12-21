@@ -265,8 +265,12 @@ form.inline input { flex: 1 1 140px; }
 .likebox { width: min(460px, 100%); height: 24px !important; min-height: 24px !important; padding: 2px 10px !important; font: inherit; font-size: 11.5px !important; line-height: 1.2 !important; color: var(--fg); background: rgba(255,255,255,.06); border: 1px solid var(--g-stroke, var(--line)); border-radius: 999px; box-sizing: border-box; }
 .likebox::placeholder { color: var(--fg); opacity: .5; }
 .likebox:focus { outline: none; border-color: var(--fg); background: rgba(255,255,255,.1); }
-#drawer .likerow { margin: 0 0 6px; }
-#drawer .likebox { width: min(520px, 100%); }
+#drawer .likerow { margin: 0 0 6px; gap: 6px; flex-wrap: wrap; align-items: center; }
+#drawer .likebox { width: min(460px, 100%); }
+.slidebtn { height: 24px !important; min-height: 24px !important; padding: 2px 10px !important; font-size: 11px !important; line-height: 1.2 !important; white-space: nowrap; flex: 0 0 auto; }
+.slidebar { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; align-items: center; margin: 0 0 8px; }
+.slidebar .pill { min-height: 22px; padding: 1px 7px; font-size: 10.5px; line-height: 1.2; }
+.mslides { font-size: 10px; opacity: .8; border: 1px solid var(--g-stroke, var(--line)); border-radius: 999px; padding: 1px 7px; }
 #utoast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 90; display: none; align-items: center; gap: 10px; padding: 8px 14px; border: 1px solid var(--g-stroke-strong, var(--line)); border-radius: 999px; background: rgba(20, 30, 42, 0.94); color: var(--g-text, var(--fg)); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 0 8px 28px rgba(0,0,0,.35); font-size: 13px; max-width: min(92vw, 480px); }
 #utoast.on { display: flex; }
 #utoast span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1515,12 +1519,13 @@ var CT = {
 };
 var MS = { open: {}, micro: {}, loc: {}, sig: '' };
 // ---------- favorites and tags ----------
-var FIELDS_T = ['themes', 'micro', 'location', 'text', 'museStatus', 'likeNote'];
+var FIELDS_T = ['themes', 'micro', 'location', 'text', 'museStatus', 'likeNote', 'slides'];
 var IDEA_ORIG = {};
 IDEAS.forEach(function (i) {
   i.museStatus = i.source === 'muse' ? 'inbox' : 'approved';
   i.likeNote = i.likeNote || '';
-  IDEA_ORIG[i.id] = { themes: i.themes.slice(), micro: i.micro.slice(), location: i.location.slice(), text: i.text || '', museStatus: i.museStatus, likeNote: i.likeNote };
+  i.slides = Array.isArray(i.slides) ? i.slides.slice() : [];
+  IDEA_ORIG[i.id] = { themes: i.themes.slice(), micro: i.micro.slice(), location: i.location.slice(), text: i.text || '', museStatus: i.museStatus, likeNote: i.likeNote, slides: i.slides.slice() };
 });
 function isMuseApproved(i) { return i.source !== 'muse' || i.museStatus === 'approved'; }
 function readyIdeas() { return IDEAS.filter(isMuseApproved); }
@@ -2450,10 +2455,11 @@ function museCardHtml(i) {
   var meta = [i.account, i.date].filter(Boolean).map(esc).join(' · ');
   var igLink = u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">Open on IG ↗</a>' : '';
   var metaParts = [meta, igLink].filter(Boolean).join(' · ');
+  var slideBadge = (i.slides && i.slides.length) ? '<span class="mslides">Slide' + (i.slides.length > 1 ? 's ' : ' ') + i.slides.join(', ') + '</span>' : '';
   return '<article class="mcard" data-mid="' + esc(i.id) + '">' +
     '<div class="mbody">' +
       '<div class="mhead"><h3><button class="mlink" data-cidea="' + esc(i.id) + '">' + esc(i.name) + '</button></h3>' +
-      '<div class="mmeta">' + whoBadge + collBadges + (metaParts ? '<span>' + metaParts + '</span>' : '') + '<button class="pill" data-cidea="' + esc(i.id) + '">Details</button></div></div>' +
+      '<div class="mmeta">' + whoBadge + collBadges + slideBadge + (metaParts ? '<span>' + metaParts + '</span>' : '') + '<button class="pill" data-cidea="' + esc(i.id) + '">Details</button></div></div>' +
       '<div class="mtags" data-mtags="' + esc(i.id) + '">' + museTagsHtml(i) + '</div>' +
     '</div>' +
     '<div class="mmedia">' + media + '</div></article>';
@@ -2922,12 +2928,30 @@ function tagPanel(i) {
 }
 function tagSave(i, field, value) {
   if (Array.isArray(value)) value = value.map(function (v) { return String(v).replace(/[\[\]"|\n\r]/g, '').trim(); }).filter(function (v, at, all) { return v && all.indexOf(v) === at; });
-  if (!window.__TAGGER || i.source === 'muse' || field === 'likeNote' || field === 'museStatus') { tagStore(i, field, value); return; }
+  if (!window.__TAGGER || i.source === 'muse' || field === 'likeNote' || field === 'museStatus' || field === 'slides') { tagStore(i, field, value); return; }
   CT.tmsg = 'Saving…'; var m = document.getElementById('tmsg'); if (m) m.textContent = CT.tmsg;
   return fetch('/api/tag', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: i.path, field: field, value: value }) })
     .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Could not save.'); return j; }); })
-    .then(function (j) { i.themes = j.themes; i.micro = j.micro; i.location = j.location; i.text = j.text; i.tagged = j.tagged; IDEA_ORIG[i.id] = { themes: j.themes.slice(), micro: j.micro.slice(), location: j.location.slice(), text: j.text, museStatus: i.museStatus, likeNote: i.likeNote || '' }; CT.tmsg = 'Saved to the note.'; show(); drawerRender(); })
+    .then(function (j) { i.themes = j.themes; i.micro = j.micro; i.location = j.location; i.text = j.text; i.tagged = j.tagged; IDEA_ORIG[i.id] = { themes: j.themes.slice(), micro: j.micro.slice(), location: j.location.slice(), text: j.text, museStatus: i.museStatus, likeNote: i.likeNote || '', slides: (i.slides || []).slice() }; CT.tmsg = 'Saved to the note.'; show(); drawerRender(); })
     .catch(function (e) { CT.tmsg = 'Not saved: ' + e.message; drawerRender(); });
+}
+var SLIDE_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20 };
+function slideCountOf(i) {
+  var txt = String((i && i.text) || '').toLowerCase();
+  var m = /\b(\d{1,2})\s*[-\s]?(?:slide|slides|image|images|photo|photos)\b/.exec(txt);
+  var n = m ? +m[1] : 0;
+  if (!n) {
+    var mw = /\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)\s*[-\s]?(?:slide|slides|image|images|photo|photos)\b/.exec(txt);
+    if (mw) n = SLIDE_WORDS[mw[1]] || 0;
+  }
+  if (!n) n = 10;
+  (i && i.slides || []).forEach(function (s) { if (+s > n) n = +s; });
+  if (CT.slideMax && CT.slideMax[i.id] > n) n = CT.slideMax[i.id];
+  return Math.min(30, Math.max(2, n));
+}
+function isCarouselIdea(i) {
+  var u = (i && i.refs && i.refs[Math.min(CT.ref, i.refs.length - 1)]) || '';
+  return /\/p\//.test(u) || /carousel|multi-slide|slide/.test(String((i && i.text) || '').toLowerCase()) || ((i && i.slides && i.slides.length) > 0);
 }
 function drawerRender() {
   var el = document.getElementById('drawer'); if (!el) { el = document.createElement('div'); el.id = 'drawer'; document.body.appendChild(el); }
@@ -2947,7 +2971,20 @@ function drawerRender() {
   var center = '<div class="tcenter">' + previewHtml(i) + '</div>';
   var side = '<div class="tside">' + plan + fav + '<div class="btnrow"><button class="btn" data-mbboard="' + i.id + '">Open moodboard →</button></div>' + (other ? '<p class="note">' + other + '</p>' : '') +
     '<p class="note">' + (i.source === 'muse' ? 'Muse upload (' + esc(who || 'Shared') + '): ' : 'Vault note: ') + esc(i.path) + '</p></div>';
-  var likeRow = '<div class="likerow"><input type="text" class="likebox" data-mlike="' + esc(i.id) + '" value="' + esc(i.likeNote || '') + '" placeholder="What I like about this post" aria-label="What I like about this post"></div>';
+  var selSlides = (i.slides || []).slice().sort(function (a, b) { return a - b; });
+  var showSlide = isCarouselIdea(i);
+  var slideBtn = showSlide ? '<button class="pill slidebtn" data-slidetog="1" aria-expanded="' + !!CT.slideOpen + '">' + (selSlides.length ? 'Slide' + (selSlides.length > 1 ? 's ' : ' ') + selSlides.join(', ') : 'Which slide?') + (CT.slideOpen ? ' ▴' : ' ▾') + '</button>' : '';
+  var slideBar = '';
+  if (showSlide && CT.slideOpen) {
+    var scount = slideCountOf(i), sp = '';
+    for (var sn = 1; sn <= scount; sn++) {
+      sp += '<button class="pill" data-slidepick="' + sn + '" aria-pressed="' + (selSlides.indexOf(sn) >= 0) + '">' + sn + '</button>';
+    }
+    if (scount < 30) sp += '<button class="pill" data-slideadd="1" title="Show more slide numbers">+ More</button>';
+    if (selSlides.length) sp += '<button class="pill" data-slideclear="1">Clear</button>';
+    slideBar = '<div class="slidebar">' + sp + '</div>';
+  }
+  var likeRow = '<div class="likerow"><input type="text" class="likebox" data-mlike="' + esc(i.id) + '" value="' + esc(i.likeNote || '') + '" placeholder="What I like about this post" aria-label="What I like about this post">' + slideBtn + '</div>' + slideBar;
   el.innerHTML = '<div class="veil" data-cclose="1"></div><div class="sheet wide"><button class="btn x" data-cclose="1" aria-label="Close">×</button><h3>' + esc(i.name) + '</h3>' +
     '<div class="tags">' + (who ? '<span>From ' + esc(who) + '</span>' : '') + tags.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + (i.tagged ? '' : '<span>needs tagging</span>') + '</div>' +
     likeRow +
@@ -3031,6 +3068,32 @@ document.addEventListener('click', function (e) {
   if ((b = t.closest('[data-cdayclose]'))) { noteAdd(); CT.dayModal = false; dayModalRender(); return; }
   if ((b = t.closest('[data-cmore]'))) { CT.dayN = (CT.dayN || 6) + 6; dayModalRender(); return; }
   if ((b = t.closest('[data-cpick]'))) { if (DB) { noteAdd(); planIdeaOn(b.getAttribute('data-cpick'), selDay()); CT.dayModal = false; dayModalRender(); } return; }
+  if ((b = t.closest('[data-slidetog]'))) { CT.slideOpen = !CT.slideOpen; drawerRender(); return; }
+  if ((b = t.closest('[data-slidepick]'))) {
+    var si = IDEA_BY[CT.open], snum = +b.getAttribute('data-slidepick');
+    if (si && snum) {
+      var scur = (si.slides || []).slice(), sat = scur.indexOf(snum);
+      if (sat >= 0) scur.splice(sat, 1); else scur.push(snum);
+      scur.sort(function (a, b2) { return a - b2; });
+      tagSave(si, 'slides', scur);
+      drawerRender();
+    }
+    return;
+  }
+  if ((b = t.closest('[data-slideadd]'))) {
+    var si2 = IDEA_BY[CT.open];
+    if (si2) {
+      CT.slideMax = CT.slideMax || {};
+      CT.slideMax[si2.id] = Math.min(30, slideCountOf(si2) + 5);
+      drawerRender();
+    }
+    return;
+  }
+  if ((b = t.closest('[data-slideclear]'))) {
+    var si3 = IDEA_BY[CT.open];
+    if (si3) { tagSave(si3, 'slides', []); drawerRender(); }
+    return;
+  }
   if ((b = t.closest('[data-ttog]'))) { var tk = b.getAttribute('data-ttog'); CT.tg[tk] = !CT.tg[tk]; drawerRender(); return; }
   if ((b = t.closest('[data-ttag]'))) {
     var ti = IDEA_BY[CT.open], tf = b.getAttribute('data-ttag'), tv = b.getAttribute('data-tval');
