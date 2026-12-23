@@ -295,7 +295,41 @@ body .tpanel .pill{min-height:30px;padding:4px 10px;font-size:12px;line-height:1
 .gbar{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:0 0 10px}.gbar .note{margin:0}
 .gstage{position:relative;overflow:hidden;width:100%;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}.gstage.dragging{cursor:grabbing}
 .gcard{position:absolute;left:0;top:0;overflow:hidden;background:var(--soft);border:1px solid var(--line);will-change:transform}
-.gcard iframe{position:absolute;left:0;top:0;width:326px;height:760px;max-width:none;border:0;background:#fff;transform-origin:0 0;pointer-events:none;opacity:0;transition:opacity .7s ease}.gcard.seen iframe{opacity:1}
+.gcard iframe{position:absolute;left:0;top:0;width:326px;height:760px;max-width:none;border:0;background:#fff;transform-origin:0 0;pointer-events:none;opacity:0;transition:opacity .25s ease}.gcard.seen iframe{opacity:1}
+.gcard img.gthumb{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.gslidebadge{position:absolute;top:8px;left:8px;z-index:2;padding:2px 7px;border-radius:999px;background:rgba(0,0,0,.72);color:#fff;font-size:10.5px;line-height:1.3;font-family:var(--font-mono);pointer-events:none;max-width:calc(100% - 54px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slidecounter{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px;font-family:var(--font-mono);font-size:11.5px}
+.slidecounter .pill{min-height:24px;padding:1px 9px;font-size:12px;line-height:1.2}
+.sntags{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:2px 0 6px 60px}
+.sntags .pill{min-height:20px;padding:1px 7px;font-size:10px;line-height:1.2}
+.sntags .snlab2{font-size:10px;color:var(--mute);margin-right:2px;font-family:var(--font-mono);text-transform:uppercase}
+.calvers{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid var(--soft)}
+.calvers .pill{font-size:12px;padding:3px 10px}
+.calvers .calv-new{display:inline-flex;gap:4px;align-items:center}
+.calvers .calv-new input{width:150px;padding:3px 8px;font-size:12px}
+.athstats-edit{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:12px}
+.athstats-edit label{display:flex;flex-direction:column;gap:3px;font-family:var(--font-mono);font-size:10.5px;text-transform:uppercase;color:var(--mute)}
+.athstats-edit input{width:110px;padding:5px 8px;font-size:14px}
+.athcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:10px}
+.athcard{border:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.athcard-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.athcard-head b{font-size:14px;cursor:pointer}
+.athcard-head b:hover{text-decoration:underline}
+.athcard .mpills{display:flex;flex-wrap:wrap;gap:4px}
+.athcard .pill{font-size:11px;padding:2px 7px;min-height:22px}
+.athcard .mnewrow{display:flex;gap:4px;margin-top:4px}
+.athcard .mnewrow input{flex:1;min-width:0;font-size:12px;padding:3px 6px}
+.priorow{display:flex;flex-wrap:wrap;gap:6px}
+.priorow .btn{padding:5px 10px;font-size:12.5px}
+.ytform{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.ytform input[type="url"],.ytform input[type="text"]{flex:1 1 200px;min-width:0;padding:6px 10px;font-size:13.5px}
+.ytgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.ytcard{border:1px solid var(--line);display:flex;flex-direction:column;min-width:0}
+.ytframe{position:relative;width:100%;aspect-ratio:16/9;background:#000}
+.ytframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.ytbody{padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.ytbody b{font-size:14.5px;line-height:1.3}
+.ytmeta{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px;font-size:12px;color:var(--mute)}
 .gwait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:14px;font-size:13px;color:var(--fg)}.gcard.seen .gwait{visibility:hidden}.gwait small{display:block;margin-top:8px;font-size:11px;opacity:.65}
 .ghit{position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;margin:0;background:transparent;cursor:inherit;display:flex;align-items:flex-end}
 .ghit span{display:block;width:100%;padding:8px 10px;background:#000;color:#fff;font-size:12px;line-height:1.3;text-align:left;opacity:0;transition:opacity .2s}.ghit:hover span,.ghit:focus-visible span{opacity:1}
@@ -1519,24 +1553,62 @@ document.addEventListener('click', function (e) {
 window.addEventListener('resize', function () { if (window.innerWidth > 640) mMenu(false); });
 var CT = {
   view: 'plan', sub: 'web', month: null, day: null, open: null, ref: 0,
+  calId: 'main', calNew: false,
   fw: { theme: [], micro: '', loc: '', coll: '', q: '' },
   fl: { theme: [], micro: '', loc: '', coll: '', q: '' },
-  tag: 'Untagged', mth: '', mstat: 'inbox', mwho: '', mcoll: '', pkind: '', tg: { micro: false, loc: false, notes: false }, tmsg: ''
+  tag: 'Untagged', mth: '', mstat: 'inbox', mwho: '', mcoll: '', pkind: '',
+  tg: { micro: false, loc: false, notes: false, ath: false }, tmsg: '',
+  slideCur: {}, slideTagOpen: {}, drawerKey: '',
+  athTheme: '', athMicro: '', athLoc: '', athEdit: {}
 };
 var MS = { open: {}, micro: {}, loc: {}, sig: '' };
 // ---------- favorites and tags ----------
-var FIELDS_T = ['themes', 'micro', 'location', 'text', 'museStatus', 'likeNote', 'slides', 'slideNotes'];
+var FIELDS_T = ['themes', 'micro', 'location', 'text', 'museStatus', 'likeNote', 'slides', 'slideNotes', 'slideTags', 'priority', 'athletics', 'athThemes', 'athMicro', 'athLocation'];
 var IDEA_ORIG = {};
+function deepClone(x) { return JSON.parse(JSON.stringify(x)); }
 IDEAS.forEach(function (i) {
   i.museStatus = i.source === 'muse' ? 'inbox' : 'approved';
   i.likeNote = i.likeNote || '';
   i.slides = Array.isArray(i.slides) ? i.slides.slice() : [];
   i.slideNotes = (i.slideNotes && typeof i.slideNotes === 'object') ? Object.assign({}, i.slideNotes) : {};
-  IDEA_ORIG[i.id] = { themes: i.themes.slice(), micro: i.micro.slice(), location: i.location.slice(), text: i.text || '', museStatus: i.museStatus, likeNote: i.likeNote, slides: i.slides.slice(), slideNotes: Object.assign({}, i.slideNotes) };
+  i.slideTags = (i.slideTags && typeof i.slideTags === 'object') ? deepClone(i.slideTags) : {};
+  i.priority = i.priority || 'normal';
+  i.athletics = !!i.athletics;
+  i.athThemes = Array.isArray(i.athThemes) ? i.athThemes.slice() : [];
+  i.athMicro = Array.isArray(i.athMicro) ? i.athMicro.slice() : [];
+  i.athLocation = Array.isArray(i.athLocation) ? i.athLocation.slice() : [];
+  IDEA_ORIG[i.id] = {
+    themes: i.themes.slice(), micro: i.micro.slice(), location: i.location.slice(), text: i.text || '',
+    museStatus: i.museStatus, likeNote: i.likeNote, slides: i.slides.slice(),
+    slideNotes: Object.assign({}, i.slideNotes), slideTags: deepClone(i.slideTags),
+    priority: i.priority, athletics: i.athletics,
+    athThemes: i.athThemes.slice(), athMicro: i.athMicro.slice(), athLocation: i.athLocation.slice()
+  };
 });
 function isMuseApproved(i) { return i.source !== 'muse' || i.museStatus === 'approved'; }
-function readyIdeas() { return IDEAS.filter(isMuseApproved); }
-function hasAnyTag(i) { return (i.themes && i.themes.length > 0) || (i.micro && i.micro.length > 0); }
+function readyIdeas() { return IDEAS.filter(function (i) { return isMuseApproved(i) && (i.priority || 'normal') === 'normal'; }); }
+function allApprovedIdeas() { return IDEAS.filter(isMuseApproved); }
+function laterIdeas() { return IDEAS.filter(function (i) { return isMuseApproved(i) && i.priority === 'later'; }); }
+function removedIdeas() { return IDEAS.filter(function (i) { return isMuseApproved(i) && i.priority === 'removed'; }); }
+function athleticsIdeas() { return IDEAS.filter(function (i) { return !!i.athletics && i.priority !== 'removed'; }); }
+function ideaSlideTagObj(i, sn) {
+  var st = i && i.slideTags && i.slideTags[sn];
+  return {
+    themes: (st && Array.isArray(st.themes)) ? st.themes : [],
+    micro: (st && Array.isArray(st.micro)) ? st.micro : []
+  };
+}
+function ideaAllFieldWithSlides(i, field) {
+  var out = (i && Array.isArray(i[field])) ? i[field].slice() : [];
+  if (i && i.slideTags && (field === 'themes' || field === 'micro')) {
+    Object.keys(i.slideTags).forEach(function (sn) {
+      var arr = i.slideTags[sn] && i.slideTags[sn][field];
+      if (Array.isArray(arr)) arr.forEach(function (v) { if (v && out.indexOf(v) < 0) out.push(v); });
+    });
+  }
+  return out;
+}
+function hasAnyTag(i) { return (ideaAllFieldWithSlides(i, 'themes').length > 0) || (ideaAllFieldWithSlides(i, 'micro').length > 0); }
 function shortMicro(m) { return String(m || '').replace(/\s*\([^)]*\)\s*$/, '') || String(m || ''); }
 function ideaWho(i) {
   var a = String((i && i.author) || '').toLowerCase();
@@ -1552,7 +1624,9 @@ function applyTagEdits() {
     var o = IDEA_ORIG[i.id], d = by[i.id];
     FIELDS_T.forEach(function (f) {
       var e = d && d.fields && d.fields[f], v = e && same(o[f], e.base) ? e.v : o[f];
-      i[f] = Array.isArray(v) ? v.slice() : v;
+      if (Array.isArray(v)) i[f] = v.slice();
+      else if (v && typeof v === 'object') i[f] = deepClone(v);
+      else i[f] = v;
     });
     i.tagged = i.themes.length > 0;
   });
@@ -1971,8 +2045,25 @@ function todayD() { var t = new Date(); return new Date(t.getFullYear(), t.getMo
 function nice(s) { if (!s) return ''; return parseYmd(s).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }); }
 function niceLong(s) { return parseYmd(s).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }); }
 function shortLoc(l) { return String(l).replace('On my PhoneORComputer', 'Phone / computer'); }
-function slots() { return itemsOf('content-slot'); }
-function slotFor(id) { return slots().filter(function (s) { return s.ideaId === id; })[0]; }
+function calVersions() {
+  var saved = itemsOf('cal-version').map(function (v) { return { id: v.id, name: v.name || 'Untitled version' }; });
+  return [{ id: 'main', name: 'Main' }].concat(saved);
+}
+function activeCalId() {
+  var cid = CT.calId || 'main';
+  if (cid === 'main') return 'main';
+  return calVersions().some(function (v) { return v.id === cid; }) ? cid : 'main';
+}
+function matchCal(x, calId) {
+  var target = calId || activeCalId();
+  var xc = x.calId || 'main';
+  return xc === target;
+}
+function slots(calId) {
+  var target = calId || activeCalId();
+  return itemsOf('content-slot').filter(function (s) { return matchCal(s, target); });
+}
+function slotFor(id, calId) { return slots(calId).filter(function (s) { return s.ideaId === id; })[0]; }
 function allThemes() {
   var c = {}; readyIdeas().forEach(function (i) { i.themes.forEach(function (t) { c[t] = (c[t] || 0) + 1; }); });
   return Object.keys(c).sort(function (a, b) { return c[b] - c[a]; });
@@ -2060,15 +2151,18 @@ function shootDayFor(post) {
   if (s > p) s = p;
   return ymd(s);
 }
-function planIdeaOn(id, day) {
-  var i = IDEA_BY[id]; if (!i || slotFor(id)) return;
-  add('items', { kind: 'content-slot', ideaId: id, name: i.name, post: day, shoot: shootDayFor(day), done: false });
+function planIdeaOn(id, day, calId) {
+  var i = IDEA_BY[id];
+  var target = calId || activeCalId();
+  if (!i || slotFor(id, target)) return;
+  add('items', { kind: 'content-slot', ideaId: id, name: i.name, post: day, shoot: shootDayFor(day), done: false, calId: target });
 }
 function planIdea(id, taken) { planIdeaOn(id, nextPostDay(taken || takenPostDays())); }
 function selDay() { return CT.day || firstPostDay(); }
 // placeholders: a few words on a day, with or without an idea
-function dayNotes(day) {
-  return itemsOf('day-note').filter(function (x) { return !day || x.day === day; })
+function dayNotes(day, calId) {
+  var target = calId || activeCalId();
+  return itemsOf('day-note').filter(function (x) { return (!day || x.day === day) && matchCal(x, target); })
     .sort(function (a, b) { return String(a.createdAt) < String(b.createdAt) ? -1 : 1; });
 }
 // also runs when the day closes, so typed words are never thrown away
@@ -2077,7 +2171,7 @@ function noteAdd() {
   var text = el.value.trim(); if (!text) return;
   var day = el.getAttribute('data-nday');
   el.value = ''; el.blur();
-  add('items', { kind: 'day-note', day: day, text: text });
+  add('items', { kind: 'day-note', day: day, text: text, calId: activeCalId() });
 }
 function dayNoteHtml(day) {
   var off = DB ? '' : ' disabled';
@@ -2107,11 +2201,28 @@ function calendarMod() {
     cells += '<div class="' + cls + '" data-day="' + key + '" tabindex="0"><span class="dn">' + d + '</span>' + lab + (by[key] || []).join('') + '</div>';
   }
   var mname = first.toLocaleString([], { month: 'long', year: 'numeric' });
+  var cid = activeCalId(), vers = calVersions();
+  var curVer = vers.filter(function (v) { return v.id === cid; })[0] || vers[0];
+  var verPills = vers.map(function (v) {
+    return '<button class="pill" data-calver="' + esc(v.id) + '" aria-pressed="' + (v.id === cid) + '">' + esc(v.name) + '</button>';
+  }).join('');
+  var verNew = CT.calNew
+    ? '<span class="calv-new"><input type="text" id="calv-name" placeholder="e.g. Conor\'s version" maxlength="40"><button class="pill" data-calvadd="1">Create</button><button class="pill" data-calvcancel="1">×</button></span>'
+    : '<button class="pill" data-calvopen="1"' + (DB ? '' : ' disabled') + '>+ New version</button>';
+  var verTools = (cid !== 'main' && DB)
+    ? '<button class="pill" data-calvcopy="1" title="Copy Main calendar posts into this version">Copy Main</button>' +
+      '<button class="pill" data-calvren="1" data-calname="' + esc(curVer.name) + '">Rename</button>' +
+      '<button class="pill" data-calvdel="1">Delete</button>'
+    : '';
+  var verBar = '<div class="calvers"><span class="note" style="margin:0;font-family:var(--font-mono);font-size:10.5px;text-transform:uppercase">Version</span>' + verPills + verNew + verTools + '</div>';
   var syncBtn = '<span class="psync-wrap"><button class="btn" data-psync="1"' + (PS.busy ? ' disabled' : '') + '>' + (PS.busy ? 'Updating…' : '↻ Update posts') + '</button>' + (PS.msg ? '<span class="psync-msg">' + esc(PS.msg) + '</span>' : '') + '</span>';
-  var body = '<div class="calbar"><button class="btn" data-cnav="-1">←</button><b>' + esc(mname) + '</b><button class="btn" data-cnav="1">→</button><button class="btn" data-cnav="0">Today</button>' + syncBtn + '</div>' +
+  var body = verBar + '<div class="calbar"><button class="btn" data-cnav="-1">←</button><b>' + esc(mname) + '</b><button class="btn" data-cnav="1">→</button><button class="btn" data-cnav="0">Today</button>' + syncBtn + '</div>' +
     '<div class="cal ccal">' + cells + '</div>' +
     '<div class="legend"><span><i class="f"></i>Post</span><span><i class="s"></i>Shoot day</span><span><i class="h"></i>Placeholder</span><span><i class="o"></i>Selected day</span><span>Already posted (faded)</span></div>';
-  return mod('Calendar', body, { live: true, tagText: 'Click a day', note: 'Click any day to pick an idea or add a placeholder.' });
+  var calNote = cid === 'main'
+    ? 'Click any day to pick an idea or add a placeholder. Create a version above (like Conor\'s version) to experiment freely without touching Main.'
+    : 'Free-planning version “' + curVer.name + '”. Changes here stay separate from Main until you move them over.';
+  return mod('Calendar', body, { live: true, tagText: cid === 'main' ? 'Main' : curVer.name, note: calNote });
 }
 function batchMod() {
   var by = {}, tk = ymd(todayD());
@@ -2188,11 +2299,18 @@ function tagsView() {
 }
 function ideasView() {
   var sub = '<div class="seg">' + [['web', 'Web'], ['list', 'List']].map(function (t) { return '<button data-csub="' + t[0] + '" aria-pressed="' + (CT.sub === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>';
+  var lat = laterIdeas(), rem = removedIdeas();
+  var laterHtml = lat.length ? '<details class="archived"><summary>Later / lower priority · ' + lat.length + '</summary>' + lat.map(function (i) {
+    return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--soft)"><span><b style="cursor:pointer" data-cidea="' + esc(i.id) + '">' + esc(i.name) + '</b>' + (i.text ? '<br><span class="note" style="margin:0">' + esc(i.text.slice(0, 120)) + '</span>' : '') + '</span><span style="display:flex;gap:6px;flex:none"><button class="pill" data-prio="normal" data-pid="' + esc(i.id) + '">Restore</button><button class="pill" data-prio="removed" data-pid="' + esc(i.id) + '">Remove</button></span></div>';
+  }).join('') + '</details>' : '';
+  var remHtml = rem.length ? '<details class="archived"><summary>Removed ideas · ' + rem.length + '</summary>' + rem.map(function (i) {
+    return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--soft)"><span><b style="cursor:pointer" data-cidea="' + esc(i.id) + '">' + esc(i.name) + '</b></span><button class="pill" data-prio="normal" data-pid="' + esc(i.id) + '">Restore</button></div>';
+  }).join('') + '</details>' : '';
   var arch = IDEAS_ARCHIVED.length ? '<details class="archived"><summary>Archived ideas · ' + IDEAS_ARCHIVED.length + '</summary>' + IDEAS_ARCHIVED.map(function (i) { return '<p class="note"><b>' + esc(i.name) + '</b><br>' + esc(i.reason || '') + '</p>'; }).join('') + '</details>' : '';
-  if (CT.sub === 'list') return sub + filterBar('fl') + '<div class="ideas" id="ideagrid">' + ideaCards() + '</div>' + arch;
+  if (CT.sub === 'list') return sub + filterBar('fl') + '<div class="ideas" id="ideagrid">' + ideaCards() + '</div>' + laterHtml + remHtml + arch;
   return sub + filterBar('fw') +
     '<div class="gwrap"><canvas id="web" aria-label="Web of content ideas linked by theme and collection"></canvas></div>' +
-    '<div class="legend"><span><i class="f"></i>Planned</span><span><i class="o"></i>Idea</span><span><i class="sq"></i>Theme or collection</span><span>Drag to move · click an idea to open it · click a theme to filter</span></div>';
+    '<div class="legend"><span><i class="f"></i>Planned</span><span><i class="o"></i>Idea</span><span><i class="sq"></i>Theme or collection</span><span>Drag to move · click an idea to open it · click a theme to filter</span></div>' + laterHtml + remHtml;
 }
 var G = { canvas: null, nodes: [], links: [], pos: {}, view: { x: 0, y: 0, k: 1 }, hover: null, drag: null, pan: null, w: 0, h: 0, raf: 0, warm: 0, reduced: false, col: null, nb: null };
 try { G.reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { }
@@ -2376,8 +2494,68 @@ function analyticsView() {
   }).join('');
   return link + mod('Recent posts', rows, { live: true, tagText: 'From Instagram', note: 'Likes and comments on the latest feed posts.' });
 }
+function athStats() {
+  var d = (STATE.items || []).filter(function (x) { return x.kind === 'ath-stats' && x.id === 'ath-stats-main'; })[0];
+  return {
+    followers: (d && d.followers != null && d.followers !== '') ? String(d.followers) : '4',
+    posts: (d && d.posts != null && d.posts !== '') ? String(d.posts) : '—',
+    goal: (d && d.goal != null && d.goal !== '') ? String(d.goal) : '~100'
+  };
+}
+function athUniq(field) {
+  var c = {};
+  athleticsIdeas().forEach(function (i) { (i[field] || []).forEach(function (v) { if (v) c[v] = 1; }); });
+  return Object.keys(c).sort();
+}
 function athleticsView() {
-  return mod('STAATUS Athletics page', stats([['4', 'Followers'], ['~100', 'Goal by season end']]), { live: true }) +
+  var st = athStats();
+  var statsEdit = '<div class="athstats-edit">' +
+    '<label>Followers<input type="text" id="ath-followers" value="' + esc(st.followers === '—' ? '' : st.followers) + '" placeholder="4"></label>' +
+    '<label>Posts<input type="text" id="ath-posts" value="' + esc(st.posts === '—' ? '' : st.posts) + '" placeholder="0"></label>' +
+    '<label>Goal<input type="text" id="ath-goal" value="' + esc(st.goal) + '" placeholder="~100"></label>' +
+    '<button class="btn" data-athstats="1"' + (DB ? '' : ' disabled') + '>Save stats</button>' +
+    '</div>';
+  var all = athleticsIdeas();
+  var themes = athUniq('athThemes'), micros = athUniq('athMicro'), locs = athUniq('athLocation');
+  var filt = all.filter(function (i) {
+    if (CT.athTheme && (i.athThemes || []).indexOf(CT.athTheme) < 0) return false;
+    if (CT.athMicro && (i.athMicro || []).indexOf(CT.athMicro) < 0) return false;
+    if (CT.athLoc && (i.athLocation || []).indexOf(CT.athLoc) < 0) return false;
+    return true;
+  });
+  var athFilterBar = all.length ? '<div class="filters">' +
+    '<select data-athf="athTheme" aria-label="Athletics theme">' + opts(themes, CT.athTheme, 'All Athletics themes', function (x) { return x; }) + '</select>' +
+    '<select data-athf="athMicro" aria-label="Athletics micro-theme">' + opts(micros, CT.athMicro, 'All Athletics micro-themes', function (x) { return x; }) + '</select>' +
+    '<select data-athf="athLoc" aria-label="Athletics location">' + opts(locs, CT.athLoc, 'All Athletics locations', function (x) { return x; }) + '</select>' +
+    '</div>' : '';
+  var cards = filt.length ? '<div class="athcards">' + filt.map(function (i) {
+    var editing = !!CT.athEdit[i.id];
+    var activePills = (i.athThemes || []).map(function (t) { return '<span class="pill" aria-pressed="true">' + esc(t) + '</span>'; }).join('') +
+      (i.athMicro || []).map(function (m) { return '<span class="pill" aria-pressed="true">' + esc(m) + '</span>'; }).join('') +
+      (i.athLocation || []).map(function (l) { return '<span class="pill" aria-pressed="true">' + esc(l) + '</span>'; }).join('');
+    var editor = '';
+    if (editing) {
+      var makeGrp = function (field, label, pool) {
+        var cur = i[field] || [];
+        var list = pool.slice(); cur.forEach(function (v) { if (list.indexOf(v) < 0) list.push(v); });
+        return '<div class="msec"><p class="lab">' + label + '</p><div class="mpills">' +
+          list.map(function (v) { return '<button class="pill" data-athtag="' + field + '" data-aid="' + esc(i.id) + '" data-aval="' + esc(v) + '" aria-pressed="' + (cur.indexOf(v) >= 0) + '">' + esc(v) + '</button>'; }).join('') +
+          '</div><div class="mnewrow"><input type="text" data-athnew="' + field + '" data-aid="' + esc(i.id) + '" placeholder="New ' + label.toLowerCase() + '" maxlength="40"><button class="pill" data-athadd="' + field + '" data-aid="' + esc(i.id) + '">Add</button></div></div>';
+      };
+      editor = makeGrp('athThemes', 'Athletics theme', themes) + makeGrp('athMicro', 'Athletics micro-theme', micros) + makeGrp('athLocation', 'Athletics location', locs);
+    }
+    var igUrl = (i.refs && i.refs[0]) ? safeUrl(i.refs[0]) : '';
+    return '<div class="athcard">' +
+      '<div class="athcard-head"><b data-cidea="' + esc(i.id) + '">' + esc(i.name) + '</b><button class="pill" data-athtog="' + esc(i.id) + '">' + (editing ? 'Done' : 'Tags') + '</button></div>' +
+      (i.text ? '<span class="note" style="margin:0">' + esc(i.text.slice(0, 140)) + (i.text.length > 140 ? '…' : '') + '</span>' : '') +
+      (editing ? editor : '<div class="mpills">' + (activePills || '<span class="note" style="margin:0">No Athletics tags yet.</span>') + '</div>') +
+      '<div style="display:flex;gap:8px;align-items:center;margin-top:auto;flex-wrap:wrap">' +
+        (igUrl ? '<a class="pill" href="' + esc(igUrl) + '" target="_blank" rel="noopener">Open IG ↗</a>' : '') +
+        '<button class="pill" data-athsave="' + esc(i.id) + '">Remove from Athletics</button>' +
+      '</div></div>';
+  }).join('') + '</div>' : '<p class="note">' + (all.length ? 'No saved Athletics ideas match these filters.' : 'No ideas saved under STAATUS Athletics yet. Open any idea or Muse post and tap “Save under STAATUS Athletics”.') + '</p>';
+  return mod('STAATUS Athletics page', stats([[st.followers, 'Followers'], [st.posts, 'Posts'], [st.goal, 'Goal by season end']]) + statsEdit, { live: true, note: 'Update followers, posts, and goal here anytime.' }) +
+    mod('Saved for STAATUS Athletics · ' + all.length, athFilterBar + cards, { live: true, tagText: 'Own tags', note: 'Ideas saved specifically for STAATUS Athletics, with their own themes, micro-themes, and locations.' }) +
     itemsMod('STAATUS Athletics content', 'fc', [['name', 'Post / idea', ''], ['date', 'Date', 'YYYY-MM-DD'], ['notes', 'Notes', '']], { sort: 'date' });
 }
 function museIdeas(stat) {
@@ -2402,6 +2580,7 @@ function museTagsHtml(i) {
   var st = i.museStatus || 'inbox', editing = !!MS.open[i.id];
   var actions = '<div class="mactions">' +
     '<button class="pill mbadge-ok" data-mstatset="approved" data-mid="' + esc(i.id) + '" aria-pressed="' + (st === 'approved') + '">' + (st === 'approved' ? '✓ In Gallery · Undo' : '✓ Good to go') + '</button>' +
+    '<button class="pill" data-athsave="' + esc(i.id) + '" aria-pressed="' + (!!i.athletics) + '">' + (i.athletics ? '✓ STAATUS Athletics' : '+ STAATUS Athletics') + '</button>' +
     '<button class="pill" data-mstatset="skipped" data-mid="' + esc(i.id) + '" aria-pressed="' + (st === 'skipped') + '">' + (st === 'skipped' ? 'Deleted · Undo' : 'Delete') + '</button>' +
     '<button class="pill" data-mexp="open" data-mid="' + esc(i.id) + '" aria-expanded="' + editing + '">' + (editing ? 'Hide tags ▴' : 'Edit tags ▾') + '</button>' +
   '</div>';
@@ -2554,38 +2733,99 @@ function museView() {
     (curList.length ? '<div class="filters mfilters">' + pills + '</div>' : '') +
     '<div class="mgrid" id="musegrid">' + cards + '</div>' + syncNote;
 }
+var SEED_YOUTUBE = [
+  { id: 'yt-seed-jigitz', ytId: 'k6Jy9eF5VKo', url: 'https://www.youtube.com/watch?v=k6Jy9eF5VKo', title: 'jigitz - electric cleaners mix | dance electronic pop | EC131', note: 'goyo club · laundromat mix', seed: true }
+];
+function ytIdOf(u) {
+  var m = /(?:youtube\.com\/(?:watch\?.*?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/.exec(String(u || ''));
+  return m ? m[1] : '';
+}
+function youtubeItems() {
+  var saved = itemsOf('youtube-ref').filter(function (x) { return x.ytId || ytIdOf(x.url); });
+  var have = {};
+  saved.forEach(function (x) { have[x.ytId || ytIdOf(x.url)] = true; });
+  var seeded = SEED_YOUTUBE.filter(function (s) { return !have[s.ytId]; });
+  return saved.concat(seeded);
+}
+function youtubeView() {
+  var list = youtubeItems();
+  var addForm = '<div class="ytform">' +
+    '<input type="url" id="yt-url" placeholder="Paste a YouTube link (watch, youtu.be, or shorts)"' + (DB ? '' : ' disabled') + '>' +
+    '<input type="text" id="yt-title" placeholder="Title (optional)"' + (DB ? '' : ' disabled') + '>' +
+    '<input type="text" id="yt-note" placeholder="Notes / vibe (optional)"' + (DB ? '' : ' disabled') + '>' +
+    '<button class="btn" data-ytadd="1"' + (DB ? '' : ' disabled') + '>+ Add video</button>' +
+    '</div>';
+  var cards = list.length ? '<div class="ytgrid">' + list.map(function (v) {
+    var vid = v.ytId || ytIdOf(v.url);
+    var href = v.url || ('https://www.youtube.com/watch?v=' + vid);
+    var delBtn = (!v.seed && DB) ? '<button class="pill" data-ytdel="' + esc(v.id) + '">Remove</button>' : '';
+    return '<article class="ytcard">' +
+      '<div class="ytframe"><iframe src="https://www.youtube.com/embed/' + esc(vid) + '" title="' + esc(v.title || 'YouTube video') + '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>' +
+      '<div class="ytbody"><b>' + esc(v.title || 'YouTube video') + '</b>' +
+      (v.note ? '<span class="note" style="margin:0">' + esc(v.note) + '</span>' : '') +
+      '<div class="ytmeta"><a href="' + esc(href) + '" target="_blank" rel="noopener">Open on YouTube ↗</a>' + delBtn + '</div></div></article>';
+  }).join('') + '</div>' : '<p class="note">No YouTube videos saved yet. Paste a link above to add one.</p>';
+  return mod('YouTube references · ' + list.length, addForm + cards, { live: true, tagText: 'YouTube', note: 'Reference mixes, edits, and videos saved from YouTube. Plays right inside the page.' });
+}
 function contentPanel() {
-  var tabs = [['plan', 'Plan'], ['gallery', 'Gallery'], ['ideas', 'Ideas'], ['tags', 'Tags'], ['muse', 'Muse'], ['posted', 'Posted'], ['fc', 'STAATUS Athletics']];
+  var tabs = [['plan', 'Plan'], ['gallery', 'Gallery'], ['ideas', 'Ideas'], ['tags', 'Tags'], ['muse', 'Muse'], ['posted', 'Posted'], ['youtube', 'YouTube'], ['fc', 'STAATUS Athletics']];
   var seg = '<div class="seg">' + tabs.map(function (t) { return '<button data-cview="' + t[0] + '" aria-pressed="' + (CT.view === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>';
   var note = DB ? '' : '<p class="note">' + esc(CONN) + ' Planning is read only until the database connects.</p>';
-  var v = CT.view === 'gallery' ? galleryView() : CT.view === 'ideas' ? ideasView() : CT.view === 'tags' ? tagsView() : CT.view === 'muse' ? museView() : CT.view === 'posted' ? postedView() : CT.view === 'fc' ? athleticsView() : planView();
+  var v = CT.view === 'gallery' ? galleryView() : CT.view === 'ideas' ? ideasView() : CT.view === 'tags' ? tagsView() : CT.view === 'muse' ? museView() : CT.view === 'posted' ? postedView() : CT.view === 'youtube' ? youtubeView() : CT.view === 'fc' ? athleticsView() : planView();
   var stack = CT.view !== 'gallery' && CT.view !== 'ideas' && CT.view !== 'tags' && CT.view !== 'muse';
   return '<div style="grid-column: span 12;min-width:0">' + seg + note + '<div' + (stack ? ' class="cstack"' : '') + '>' + v + '</div></div>';
 }
 function contentAfter() { graphInit(); dayModalRender(); igProcess(); galleryInit(); }
 // ---------- Gallery: drifting rows of organized videos + placeholder section for untagged ----------
 CT.gth = []; CT.gfav = false; CT.gkind = ''; CT.gmicro = ''; CT.gcoll = ''; CT.gsec = 'organized';
-var GL = { stage: null, nodes: {}, dead: {}, rows: [[], [], [], []], offset: 0, vel: 0, raf: 0, last: 0, paused: false, down: null, dragged: false, sig: '', w: 0, cw: 0, ch: 0, gap: 0 };
+var GL = { stage: null, nodes: {}, dead: {}, rows: [[], [], [], []], offset: 0, vel: 0, raf: 0, last: 0, paused: false, down: null, dragged: false, sig: '', w: 0, cw: 0, ch: 0, gap: 0, loading: 0, queue: [] };
 try { GL.paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { }
-var GL_SPEED = 24, GL_ORDER = null;
-function galleryRawAll() {
+var GL_SPEED = 24, GL_ORDER = null, GL_MAX_IFRAMES = 3;
+function galleryRawAll(includeAllPrio) {
   var by = {}, list = [];
-  readyIdeas().forEach(function (i) {
+  var pool = includeAllPrio ? allApprovedIdeas() : readyIdeas();
+  pool.forEach(function (i) {
     i.refs.forEach(function (u) {
       var m = /^https:\/\/www\.instagram\.com\/(?:[\w.]+\/)?(p|reel|tv)\/([\w-]+)/.exec(u); if (!m) return;
       var c = by[m[2]];
-      if (!c) { c = by[m[2]] = { code: m[2], kind: m[1], id: i.id, ids: [], ref: i.refs.indexOf(u), name: i.name, themes: [], micro: [], collections: [] }; list.push(c); }
+      if (!c) { c = by[m[2]] = { code: m[2], kind: m[1], url: u, id: i.id, ids: [], ref: i.refs.indexOf(u), name: i.name, themes: [], micro: [], collections: [], slideThemes: {}, slideMicro: {}, priority: i.priority || 'normal' }; list.push(c); }
       c.ids.push(i.id);
     });
   });
-  list.forEach(function (c) { c.themes = galleryField(c, 'themes'); c.micro = galleryField(c, 'micro'); c.collections = galleryField(c, 'collection'); c.hasTags = !!(c.themes.length || c.micro.length); });
+  list.forEach(function (c) {
+    c.themes = galleryField(c, 'themes');
+    c.micro = galleryField(c, 'micro');
+    c.collections = galleryField(c, 'collection');
+    // collect slide-level themes & micro-themes (and map value -> [slide numbers])
+    c.slideThemes = {}; c.slideMicro = {};
+    c.ids.forEach(function (id) {
+      var ii = IDEA_BY[id];
+      if (!ii || !ii.slideTags) return;
+      Object.keys(ii.slideTags).forEach(function (sn) {
+        var st = ii.slideTags[sn] || {};
+        (st.themes || []).forEach(function (v) {
+          if (!v || v === 'Any') return;
+          if (c.themes.indexOf(v) < 0) c.themes.push(v);
+          (c.slideThemes[v] = c.slideThemes[v] || []).indexOf(sn) < 0 && c.slideThemes[v].push(sn);
+        });
+        (st.micro || []).forEach(function (v) {
+          if (!v || v === 'Any') return;
+          if (c.micro.indexOf(v) < 0) c.micro.push(v);
+          (c.slideMicro[v] = c.slideMicro[v] || []).indexOf(sn) < 0 && c.slideMicro[v].push(sn);
+        });
+      });
+    });
+    c.hasTags = !!(c.themes.length || c.micro.length);
+  });
   // one shuffle per visit, so notes with similar names don't sit in a clump
   if (!GL_ORDER) { GL_ORDER = {}; list.forEach(function (c) { GL_ORDER[c.code] = Math.random(); }); }
   return list.sort(function (a, b) { return (GL_ORDER[a.code] || 0) - (GL_ORDER[b.code] || 0); });
 }
 function galleryAll(sec) {
   var target = sec === undefined ? CT.gsec : sec;
-  return galleryRawAll().filter(function (c) { return target === 'untagged' ? !c.hasTags : c.hasTags; });
+  if (target === 'later') return galleryRawAll(true).filter(function (c) { return c.priority === 'later'; });
+  if (target === 'removed') return galleryRawAll(true).filter(function (c) { return c.priority === 'removed'; });
+  return galleryRawAll(false).filter(function (c) { return target === 'untagged' ? !c.hasTags : c.hasTags; });
 }
 // a video saved in two notes carries both notes' fields
 function galleryField(c, field) { var out = []; c.ids.forEach(function (id) { (IDEA_BY[id] && IDEA_BY[id][field] ? IDEA_BY[id][field] : []).forEach(function (v) { if (v && v !== 'Any' && out.indexOf(v) < 0) out.push(v); }); }); return out; }
@@ -2599,20 +2839,24 @@ function galleryHearts() {
 }
 // counts above the running gallery, refreshed without reloading its videos
 function galleryCounts() {
-  var raw = galleryRawAll(), org = raw.filter(function (c) { return c.hasTags; }), untag = raw.filter(function (c) { return !c.hasTags; });
+  var rawAll = galleryRawAll(true), normal = rawAll.filter(function (c) { return c.priority === 'normal'; });
+  var org = normal.filter(function (c) { return c.hasTags; }), untag = normal.filter(function (c) { return !c.hasTags; });
+  var lat = rawAll.filter(function (c) { return c.priority === 'later'; }), rem = rawAll.filter(function (c) { return c.priority === 'removed'; });
   var os = document.querySelector('[data-gsec="organized"]'); if (os) os.textContent = 'Organized · ' + org.length;
   var us = document.querySelector('[data-gsec="untagged"]'); if (us) us.textContent = 'Needs tagging (Placeholder) · ' + untag.length;
+  var ls = document.querySelector('[data-gsec="later"]'); if (ls) ls.textContent = 'Later · ' + lat.length;
+  var rs = document.querySelector('[data-gsec="removed"]'); if (rs) rs.textContent = 'Removed · ' + rem.length;
   [].forEach.call(document.querySelectorAll('[data-gmicro-pill]'), function (p) {
     var m = p.getAttribute('data-gmicro-pill');
     p.textContent = m ? shortMicro(m) + ' · ' + org.filter(function (c) { return c.micro.indexOf(m) >= 0; }).length : 'All micro-themes · ' + org.length;
   });
 }
 function galleryList() {
-  var untagged = CT.gsec === 'untagged';
+  var raw = CT.gsec === 'untagged' || CT.gsec === 'later' || CT.gsec === 'removed';
   return galleryAll().filter(function (c) {
     if (CT.gfav && !isFav(c.code)) return false;
     if (CT.gkind && galleryKindOf(c) !== CT.gkind) return false;
-    if (untagged) return true;
+    if (raw) return true;
     return (!CT.gth.length || CT.gth.some(function (t) { return c.themes.indexOf(t) >= 0; })) &&
       (!CT.gcoll || c.collections.indexOf(CT.gcoll) >= 0) &&
       (!CT.gmicro || c.micro.indexOf(CT.gmicro) >= 0);
@@ -2620,11 +2864,15 @@ function galleryList() {
 }
 function gallerySig() { return CT.gsec + '|' + CT.gth.slice().sort().join('|') + '|' + CT.gcoll + (CT.gfav ? '|fav' : '') + '|' + CT.gkind + '|' + CT.gmicro + '#' + galleryList().map(function (c) { return c.code; }).join(','); }
 function galleryView() {
-  var raw = galleryRawAll(), org = raw.filter(function (c) { return c.hasTags; }), untag = raw.filter(function (c) { return !c.hasTags; });
-  var all = CT.gsec === 'untagged' ? untag : org, list = galleryList();
+  var rawAll = galleryRawAll(true), normal = rawAll.filter(function (c) { return c.priority === 'normal'; });
+  var org = normal.filter(function (c) { return c.hasTags; }), untag = normal.filter(function (c) { return !c.hasTags; });
+  var lat = rawAll.filter(function (c) { return c.priority === 'later'; }), rem = rawAll.filter(function (c) { return c.priority === 'removed'; });
+  var all = CT.gsec === 'untagged' ? untag : CT.gsec === 'later' ? lat : CT.gsec === 'removed' ? rem : org, list = galleryList();
   var noVideo = readyIdeas().filter(function (i) { return !i.refs.length; }).length;
   var secPills = '<button class="pill" data-gsec="organized" aria-pressed="' + (CT.gsec === 'organized') + '">Organized · ' + org.length + '</button>' +
-    '<button class="pill placeholder" data-gsec="untagged" aria-pressed="' + (CT.gsec === 'untagged') + '">Needs tagging (Placeholder) · ' + untag.length + '</button>';
+    '<button class="pill placeholder" data-gsec="untagged" aria-pressed="' + (CT.gsec === 'untagged') + '">Needs tagging (Placeholder) · ' + untag.length + '</button>' +
+    ((lat.length || CT.gsec === 'later') ? '<button class="pill" data-gsec="later" aria-pressed="' + (CT.gsec === 'later') + '">Later · ' + lat.length + '</button>' : '') +
+    ((rem.length || CT.gsec === 'removed') ? '<button class="pill" data-gsec="removed" aria-pressed="' + (CT.gsec === 'removed') + '">Removed · ' + rem.length + '</button>' : '');
   var favN = all.filter(function (c) { return isFav(c.code); }).length;
   var favBtn = '<button class="pill" data-gfav="1" aria-pressed="' + CT.gfav + '">♥ Favorites · ' + favN + '</button>';
   var kinds = [['', 'All formats'], ['carousel', 'Carousel'], ['reel', 'Reel']].map(function (k) {
@@ -2669,33 +2917,93 @@ function gallerySize() {
   st.style.height = (ch * 4 + GL.gap * 3) + 'px';
   if (changed) galleryClear();
 }
-function galleryClear() { for (var k in GL.nodes) GL.nodes[k].el.remove(); GL.nodes = {}; }
+function galleryClear() { for (var k in GL.nodes) GL.nodes[k].el.remove(); GL.nodes = {}; GL.queue = []; GL.loading = 0; }
 // crop Instagram's embed down to just the picture: 54px header on top, about 210px of header + footer in total
 function galleryFit(n) {
   if (!n.frame) return;
   var mh = n.mh || 407, k = Math.max(GL.cw / 326, GL.ch / mh);
   n.frame.style.transform = 'translate(' + ((GL.cw - 326 * k) / 2) + 'px,' + (-54 * k + (GL.ch - mh * k) / 2) + 'px) scale(' + k + ')';
 }
-function galleryFill(n) {
+function galleryPump() {
+  while (GL.loading < GL_MAX_IFRAMES && GL.queue.length) {
+    var n = GL.queue.shift();
+    if (!n || !n.el.isConnected || n.frame || n.thumbDone || GL.dead[n.item.code]) continue;
+    n.queued = false;
+    galleryStartIframe(n);
+  }
+}
+function galleryDoneLoading(n) {
+  if (n.loadDone) return;
+  n.loadDone = true;
+  if (GL.loading > 0) GL.loading--;
+  galleryPump();
+}
+function galleryStartIframe(n) {
+  GL.loading++;
   var f = document.createElement('iframe');
   f.src = 'https://www.instagram.com/' + n.item.kind + '/' + n.item.code + '/embed/';
   f.title = n.item.name; f.setAttribute('scrolling', 'no'); f.setAttribute('tabindex', '-1'); f.setAttribute('allowtransparency', 'true');
   n.frame = f; galleryFit(n);
   // a working post reports its size; a removed or private one never does
-  f.addEventListener('load', function () { setTimeout(function () { if (!n.mh && f.isConnected) galleryDead(n); }, 9000); });
+  f.addEventListener('load', function () {
+    setTimeout(function () {
+      galleryDoneLoading(n);
+      if (!n.mh && f.isConnected) galleryDead(n);
+    }, 5000);
+  });
+  setTimeout(function () { galleryDoneLoading(n); }, 6500);
   n.el.insertBefore(f, n.el.firstChild);
+}
+function galleryFill(n) {
+  var mt = (window.__MUSE_THUMBS || {})[n.item.url];
+  if (mt && mt.img) {
+    var img = document.createElement('img');
+    img.className = 'gthumb';
+    img.src = mt.img;
+    img.alt = n.item.name;
+    img.decoding = 'async';
+    n.thumbDone = true;
+    n.shown = true;
+    n.el.insertBefore(img, n.el.firstChild);
+    n.el.classList.add('seen');
+    return;
+  }
+  if (mt && mt.broken && !mt.img) { galleryDead(n); return; }
+  if (n.queued || n.frame || n.thumbDone) return;
+  n.queued = true;
+  GL.queue.push(n);
+  galleryPump();
 }
 function galleryDead(n) {
   GL.dead[n.item.code] = 1;
+  galleryDoneLoading(n);
   if (n.frame) n.frame.remove();
   n.frame = null; n.el.classList.add('dead');
   var w = n.el.querySelector('.gwait'); w.innerHTML = '<span>' + esc(n.item.name) + '<small>Instagram is not showing a preview for this one.</small></span>';
+}
+function gallerySlideBadge(item) {
+  if (CT.gmicro && item.slideMicro && item.slideMicro[CT.gmicro] && item.slideMicro[CT.gmicro].length) {
+    var sn = item.slideMicro[CT.gmicro].sort(function (a, b) { return +a - +b; });
+    return '<span class="gslidebadge">Slide' + (sn.length > 1 ? 's ' : ' ') + sn.join(', ') + '</span>';
+  }
+  if (CT.gth.length && item.slideThemes) {
+    var hits = [];
+    CT.gth.forEach(function (t) { (item.slideThemes[t] || []).forEach(function (sn) { if (hits.indexOf(sn) < 0) hits.push(sn); }); });
+    if (hits.length) {
+      hits.sort(function (a, b) { return +a - +b; });
+      return '<span class="gslidebadge">Slide' + (hits.length > 1 ? 's ' : ' ') + hits.join(', ') + '</span>';
+    }
+  }
+  if (item.priority === 'later') return '<span class="gslidebadge">Later</span>';
+  if (item.priority === 'removed') return '<span class="gslidebadge">Removed</span>';
+  return '';
 }
 function galleryCard(item) {
   var el = document.createElement('div');
   el.className = 'gcard';
   el.style.width = GL.cw + 'px'; el.style.height = GL.ch + 'px';
-  el.innerHTML = '<span class="gwait">' + esc(item.name) + '</span><button class="ghit" data-gopen="' + esc(item.id) + '" data-gref="' + item.ref + '" aria-label="Open ' + esc(item.name) + '"><span>' + esc(item.name) + '</span></button>' +
+  el.innerHTML = '<span class="gwait">' + esc(item.name) + '</span>' + gallerySlideBadge(item) +
+    '<button class="ghit" data-gopen="' + esc(item.id) + '" data-gref="' + item.ref + '" aria-label="Open ' + esc(item.name) + '"><span>' + esc(item.name) + '</span></button>' +
     '<button class="gheart" data-fav="' + item.code + '" data-favidea="' + esc(item.id) + '" aria-label="Favorite ' + esc(item.name) + '" aria-pressed="' + isFav(item.code) + '">' + (isFav(item.code) ? '♥' : '♡') + '</button>';
   return el;
 }
@@ -2721,7 +3029,7 @@ function galleryDraw() {
       var key = r + ':' + k, n = GL.nodes[key], x = k * pitch + base, item = list[((k % len) + len) % len];
       if (!n) { n = GL.nodes[key] = { el: galleryCard(item), item: item, frame: null }; st.appendChild(n.el); }
       n.el.style.transform = 'translate3d(' + x + 'px,' + (r * (GL.ch + GL.gap)) + 'px,0)';
-      if (!n.frame && !fast) { if (GL.dead[item.code]) { if (!n.el.classList.contains('dead')) galleryDead(n); } else galleryFill(n); }
+      if (!n.frame && !n.thumbDone && !n.queued && !fast) { if (GL.dead[item.code]) { if (!n.el.classList.contains('dead')) galleryDead(n); } else galleryFill(n); }
       seen[key] = 1;
     }
   }
@@ -2790,7 +3098,17 @@ window.addEventListener('message', function (e) {
   if (!m || m.type !== 'MEASURE' || !m.details) return;
   for (var k in GL.nodes) {
     var n = GL.nodes[k];
-    if (n.frame && n.frame.contentWindow === e.source) { var mh = m.details.height - 210; if (mh > 180 && mh < 720) { n.mh = mh; galleryFit(n); } if (!n.shown) { n.shown = true; if (!n.mh) n.mh = 407; setTimeout(function (c) { return function () { c.el.classList.add('seen'); }; }(n), 450); } return; }
+    if (n.frame && n.frame.contentWindow === e.source) {
+      var mh = m.details.height - 210;
+      if (mh > 180 && mh < 720) { n.mh = mh; galleryFit(n); }
+      if (!n.shown) {
+        n.shown = true;
+        if (!n.mh) n.mh = 407;
+        galleryDoneLoading(n);
+        setTimeout(function (c) { return function () { c.el.classList.add('seen'); }; }(n), 50);
+      }
+      return;
+    }
   }
 });
 function dayCard(r, day) {
@@ -2811,9 +3129,11 @@ function dayModalRender() {
   CT.dmKey = key;
   var typing = document.getElementById('dnnew'), draft = typing && typing.getAttribute('data-nday') === day ? typing.value : '';
   var here = slots().filter(function (s) { return s.post === day || s.shoot === day; });
+  var cid = activeCalId();
   var hereHtml = here.length ? '<p class="lab">Already on this day</p><ul class="upnext sched">' + here.map(function (s) {
     var role = s.post === day && s.shoot === day ? 'Shoot + post' : s.post === day ? 'Post' : 'Shoot';
-    return '<li><div><b data-cidea="' + esc(s.ideaId) + '">' + esc(s.name) + '</b><div class="why"><span>' + role + '</span>' + (s.done ? '<span>posted</span>' : '') + '</div></div><div class="dmbtns">' + (IDEA_BY[s.ideaId] ? '<button class="btn" data-mbboard="' + esc(s.ideaId) + '">Moodboard</button>' : '') + '<button class="btn" data-cunplan="' + esc(s.id) + '"' + (DB ? '' : ' disabled') + ' aria-label="Remove ' + esc(s.name) + ' from the plan">Remove</button></div></li>';
+    var promo = cid !== 'main' ? '<button class="btn" data-cpromo="' + esc(s.id) + '"' + (DB ? '' : ' disabled') + '>Move to Main</button>' : '';
+    return '<li><div><b data-cidea="' + esc(s.ideaId) + '">' + esc(s.name) + '</b><div class="why"><span>' + role + '</span>' + (s.done ? '<span>posted</span>' : '') + '</div></div><div class="dmbtns">' + promo + (IDEA_BY[s.ideaId] ? '<button class="btn" data-mbboard="' + esc(s.ideaId) + '">Moodboard</button>' : '') + '<button class="btn" data-cunplan="' + esc(s.id) + '"' + (DB ? '' : ' disabled') + ' aria-label="Remove ' + esc(s.name) + ' from the plan">Remove</button></div></li>';
   }).join('') + '</ul>' : '';
   var recs = '';
   if (past) recs = '<p class="note">This day has passed. Pick a day from today on to get suggestions.</p>';
@@ -2893,11 +3213,11 @@ function postsReload(manual) {
     });
 }
 var UT = { id: null, prev: 'inbox', timer: null };
-function showUndoDelete(i, prev) {
-  UT.id = i.id; UT.prev = prev || 'inbox';
+function showUndoDelete(i, prev, mode) {
+  UT.id = i.id; UT.prev = prev || (mode === 'prio' ? 'normal' : 'inbox'); UT.mode = mode || 'muse';
   var el = document.getElementById('utoast');
   if (!el) { el = document.createElement('div'); el.id = 'utoast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
-  el.innerHTML = '<span>Deleted “' + esc(i.name) + '”</span><button class="pill" data-mundodel="1">Undo</button>';
+  el.innerHTML = '<span>' + (mode === 'prio' ? 'Removed' : 'Deleted') + ' “' + esc(i.name) + '”</span><button class="pill" data-mundodel="1">Undo</button>';
   el.className = 'on';
   clearTimeout(UT.timer);
   UT.timer = setTimeout(hideUndoDelete, 7000);
@@ -2936,11 +3256,12 @@ function tagPanel(i) {
 }
 function tagSave(i, field, value) {
   if (Array.isArray(value)) value = value.map(function (v) { return String(v).replace(/[\[\]"|\n\r]/g, '').trim(); }).filter(function (v, at, all) { return v && all.indexOf(v) === at; });
-  if (!window.__TAGGER || i.source === 'muse' || field === 'likeNote' || field === 'museStatus' || field === 'slides' || field === 'slideNotes') { tagStore(i, field, value); return; }
+  var storeOnly = { likeNote: 1, museStatus: 1, slides: 1, slideNotes: 1, slideTags: 1, priority: 1, athletics: 1, athThemes: 1, athMicro: 1, athLocation: 1 };
+  if (!window.__TAGGER || i.source === 'muse' || storeOnly[field]) { tagStore(i, field, value); return; }
   CT.tmsg = 'Saving…'; var m = document.getElementById('tmsg'); if (m) m.textContent = CT.tmsg;
   return fetch('/api/tag', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: i.path, field: field, value: value }) })
     .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Could not save.'); return j; }); })
-    .then(function (j) { i.themes = j.themes; i.micro = j.micro; i.location = j.location; i.text = j.text; i.tagged = j.tagged; IDEA_ORIG[i.id] = { themes: j.themes.slice(), micro: j.micro.slice(), location: j.location.slice(), text: j.text, museStatus: i.museStatus, likeNote: i.likeNote || '', slides: (i.slides || []).slice(), slideNotes: Object.assign({}, i.slideNotes || {}) }; CT.tmsg = 'Saved to the note.'; show(); drawerRender(); })
+    .then(function (j) { i.themes = j.themes; i.micro = j.micro; i.location = j.location; i.text = j.text; i.tagged = j.tagged; IDEA_ORIG[i.id] = Object.assign({}, IDEA_ORIG[i.id], { themes: j.themes.slice(), micro: j.micro.slice(), location: j.location.slice(), text: j.text, museStatus: i.museStatus, likeNote: i.likeNote || '', slides: (i.slides || []).slice(), slideNotes: Object.assign({}, i.slideNotes || {}) }); CT.tmsg = 'Saved to the note.'; show(); drawerRender(); })
     .catch(function (e) { CT.tmsg = 'Not saved: ' + e.message; drawerRender(); });
 }
 var SLIDE_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20 };
@@ -2961,24 +3282,29 @@ function isCarouselIdea(i) {
   var u = (i && i.refs && i.refs[Math.min(CT.ref, i.refs.length - 1)]) || '';
   return /\/p\//.test(u) || /carousel|multi-slide|slide/.test(String((i && i.text) || '').toLowerCase()) || ((i && i.slides && i.slides.length) > 0);
 }
-function drawerRender() {
-  var el = document.getElementById('drawer'); if (!el) { el = document.createElement('div'); el.id = 'drawer'; document.body.appendChild(el); }
-  var i = CT.open && IDEA_BY[CT.open];
-  if (!i) { el.className = ''; el.innerHTML = ''; return; }
-  var a = document.activeElement; if (el.className === 'on' && a && el.contains(a) && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA')) return;
-  var s = slotFor(i.id), tags = i.themes.concat(i.micro.slice(0, 4).map(shortMicro), i.location.map(shortLoc), i.collection.filter(function (c) { return c !== 'Any'; }));
-  var plan = s
-    ? '<div class="dfields"><label>Shoot<input type="date" data-cs="shoot" data-sid="' + esc(s.id) + '" value="' + esc(s.shoot || '') + '"></label><label>Post<input type="date" data-cs="post" data-sid="' + esc(s.id) + '" value="' + esc(s.post || '') + '"></label></div>' +
-      '<div class="btnrow"><button class="btn" data-cdone="' + esc(s.id) + '">' + (s.done ? 'Mark not posted' : 'Mark posted') + '</button><button class="btn" data-cunplan="' + esc(s.id) + '">Remove from plan</button></div>'
-    : '<div class="btnrow"><button class="btn" data-cplan="' + i.id + '"' + (DB ? '' : ' disabled') + '>Plan it (next open post day)</button></div>';
-  var other = i.other.map(safeUrl).filter(Boolean).map(function (u) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 48)) + ' ↗</a>'; }).join('<br>');
-  el.className = 'on';
-  var code = videoCode(i.refs[Math.min(CT.ref, i.refs.length - 1)]);
-  var fav = code ? '<div class="btnrow"><button class="btn favbtn" data-fav="' + code + '" data-favidea="' + i.id + '" aria-pressed="' + isFav(code) + '">' + (isFav(code) ? '♥ Favorited' : '♡ Favorite this video') + '</button></div>' : '';
+function drawerTagsListHtml(i) {
   var who = ideaWho(i);
-  var center = '<div class="tcenter">' + previewHtml(i) + '</div>';
-  var side = '<div class="tside">' + plan + fav + '<div class="btnrow"><button class="btn" data-mbboard="' + i.id + '">Open moodboard →</button></div>' + (other ? '<p class="note">' + other + '</p>' : '') +
-    '<p class="note">' + (i.source === 'muse' ? 'Muse upload (' + esc(who || 'Shared') + '): ' : 'Vault note: ') + esc(i.path) + '</p></div>';
+  var tags = i.themes.concat(i.micro.slice(0, 4).map(shortMicro), i.location.map(shortLoc), i.collection.filter(function (c) { return c !== 'Any'; }));
+  return (who ? '<span>From ' + esc(who) + '</span>' : '') +
+    (i.athletics ? '<span>STAATUS Athletics</span>' : '') +
+    (i.priority === 'later' ? '<span>Later</span>' : i.priority === 'removed' ? '<span>Removed</span>' : '') +
+    tags.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') +
+    (hasAnyTag(i) ? '' : '<span>needs tagging</span>');
+}
+function drawerSlideCounterHtml(i) {
+  if (!isCarouselIdea(i)) return '';
+  var total = slideCountOf(i);
+  var cur = (CT.slideCur && CT.slideCur[i.id]) || 1;
+  if (cur < 1) cur = 1;
+  if (cur > total) cur = total;
+  return '<div class="slidecounter">' +
+    '<button class="pill" data-scstep="-1" aria-label="Previous slide" title="Previous slide">‹</button>' +
+    '<span>Slide <b>' + cur + '</b> of ' + total + '</span>' +
+    '<button class="pill" data-scstep="1" aria-label="Next slide" title="Next slide">›</button>' +
+    '<button class="pill" data-scpin="1" title="Mark slide ' + cur + ' in notes">+ Tag slide ' + cur + '</button>' +
+    '</div>';
+}
+function drawerSlideWrapHtml(i) {
   var selSlides = (i.slides || []).slice().sort(function (a, b) { return a - b; });
   var showSlide = isCarouselIdea(i);
   var slideBtn = showSlide ? '<button class="pill slidebtn" data-slidetog="1" aria-expanded="' + !!CT.slideOpen + '">' + (selSlides.length ? 'Slide' + (selSlides.length > 1 ? 's ' : ' ') + selSlides.join(', ') : 'Which slide?') + (CT.slideOpen ? ' ▴' : ' ▾') + '</button>' : '';
@@ -2994,17 +3320,81 @@ function drawerRender() {
     slideBar = '<div class="slidebar">' + sp + '</div>';
   }
   if (showSlide && selSlides.length) {
+    var themePool = allThemes();
+    var microPool = uniq('micro');
     slideNotesHtml = '<div class="slidenotes">' + selSlides.map(function (sn2) {
+      var stObj = ideaSlideTagObj(i, sn2);
+      var stKey = i.id + ':' + sn2;
+      var openTags = !!(CT.slideTagOpen && CT.slideTagOpen[stKey]);
+      var tagCount = stObj.themes.length + stObj.micro.length;
+      var tagChips = stObj.themes.map(function (t) { return '<span class="pill" aria-pressed="true">' + esc(t) + '</span>'; }).join('') +
+        stObj.micro.map(function (m) { return '<span class="pill" aria-pressed="true">' + esc(shortMicro(m)) + '</span>'; }).join('');
+      var tagEditor = '';
+      if (openTags) {
+        tagEditor = '<div class="sntags" style="flex-direction:column;align-items:flex-start;gap:4px">' +
+          '<div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center"><span class="snlab2">Themes</span>' +
+          themePool.map(function (t) { return '<button class="pill" data-snttag="themes" data-sn="' + sn2 + '" data-snval="' + esc(t) + '" aria-pressed="' + (stObj.themes.indexOf(t) >= 0) + '">' + esc(t) + '</button>'; }).join('') +
+          '</div>' +
+          '<div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center"><span class="snlab2">Micro</span>' +
+          microPool.map(function (m) { return '<button class="pill" data-snttag="micro" data-sn="' + sn2 + '" data-snval="' + esc(m) + '" aria-pressed="' + (stObj.micro.indexOf(m) >= 0) + '">' + esc(shortMicro(m)) + '</button>'; }).join('') +
+          '</div></div>';
+      } else if (tagCount) {
+        tagEditor = '<div class="sntags">' + tagChips + '</div>';
+      }
       return '<div class="snrow"><span class="snlab">Slide ' + sn2 + '</span>' +
         '<input type="text" class="likebox" data-slidenote="' + sn2 + '" data-slideidea="' + esc(i.id) + '" value="' + esc(sNotes[sn2] || '') + '" placeholder="What I like about slide ' + sn2 + '" aria-label="What I like about slide ' + sn2 + '">' +
-        '<button class="sndel" data-sliderm="' + sn2 + '" title="Remove slide ' + sn2 + '" aria-label="Remove slide ' + sn2 + '">×</button></div>';
+        '<button class="pill slidebtn" data-sntog="' + sn2 + '" aria-expanded="' + openTags + '">' + (openTags ? 'Done' : (tagCount ? 'Tags · ' + tagCount : '+ Tags')) + '</button>' +
+        '<button class="sndel" data-sliderm="' + sn2 + '" title="Remove slide ' + sn2 + '" aria-label="Remove slide ' + sn2 + '">×</button></div>' + tagEditor;
     }).join('') + '</div>';
   }
-  var likeRow = '<div class="likerow"><input type="text" class="likebox" data-mlike="' + esc(i.id) + '" value="' + esc(i.likeNote || '') + '" placeholder="What I like about this post" aria-label="What I like about this post">' + slideBtn + '</div>' + slideBar + slideNotesHtml;
+  return '<div class="likerow"><input type="text" class="likebox" data-mlike="' + esc(i.id) + '" value="' + esc(i.likeNote || '') + '" placeholder="What I like about this post" aria-label="What I like about this post">' + slideBtn + '</div>' + slideBar + slideNotesHtml;
+}
+function drawerSideHtml(i) {
+  var s = slotFor(i.id), who = ideaWho(i);
+  var plan = s
+    ? '<div class="dfields"><label>Shoot<input type="date" data-cs="shoot" data-sid="' + esc(s.id) + '" value="' + esc(s.shoot || '') + '"></label><label>Post<input type="date" data-cs="post" data-sid="' + esc(s.id) + '" value="' + esc(s.post || '') + '"></label></div>' +
+      '<div class="btnrow"><button class="btn" data-cdone="' + esc(s.id) + '">' + (s.done ? 'Mark not posted' : 'Mark posted') + '</button><button class="btn" data-cunplan="' + esc(s.id) + '">Remove from plan</button></div>'
+    : '<div class="btnrow"><button class="btn" data-cplan="' + i.id + '"' + (DB ? '' : ' disabled') + '>Plan it (next open post day)</button></div>';
+  var other = i.other.map(safeUrl).filter(Boolean).map(function (u) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 48)) + ' ↗</a>'; }).join('<br>');
+  var code = videoCode(i.refs[Math.min(CT.ref, i.refs.length - 1)]);
+  var fav = code ? '<div class="btnrow"><button class="btn favbtn" data-fav="' + code + '" data-favidea="' + i.id + '" aria-pressed="' + isFav(code) + '">' + (isFav(code) ? '♥ Favorited' : '♡ Favorite this video') + '</button></div>' : '';
+  var athBtn = '<div class="btnrow"><button class="btn" data-athsave="' + esc(i.id) + '" aria-pressed="' + (!!i.athletics) + '">' + (i.athletics ? '✓ Saved in STAATUS Athletics' : 'Save under STAATUS Athletics') + '</button></div>';
+  var prio = i.priority || 'normal';
+  var prioBtns = '<div class="priorow">' +
+    (prio === 'later'
+      ? '<button class="btn" data-prio="normal" data-pid="' + esc(i.id) + '">Move back to main</button>'
+      : '<button class="btn" data-prio="later" data-pid="' + esc(i.id) + '">Move to Later</button>') +
+    (prio === 'removed'
+      ? '<button class="btn" data-prio="normal" data-pid="' + esc(i.id) + '">Restore idea</button>'
+      : '<button class="btn" data-prio="removed" data-pid="' + esc(i.id) + '">Remove</button>') +
+    '</div>';
+  return plan + fav + athBtn + prioBtns +
+    '<div class="btnrow"><button class="btn" data-mbboard="' + i.id + '">Open moodboard →</button></div>' +
+    (other ? '<p class="note">' + other + '</p>' : '') +
+    '<p class="note">' + (i.source === 'muse' ? 'Muse upload (' + esc(who || 'Shared') + '): ' : 'Vault note: ') + esc(i.path) + '</p>';
+}
+function drawerRender() {
+  var el = document.getElementById('drawer'); if (!el) { el = document.createElement('div'); el.id = 'drawer'; document.body.appendChild(el); }
+  var i = CT.open && IDEA_BY[CT.open];
+  if (!i) { el.className = ''; el.innerHTML = ''; CT.drawerKey = ''; return; }
+  var a = document.activeElement; if (el.className === 'on' && a && el.contains(a) && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA')) return;
+  var key = i.id + '|' + CT.ref;
+  // In-place update when the same idea & video are already open so the Instagram carousel never resets to slide 1!
+  if (el.className === 'on' && CT.drawerKey === key && document.getElementById('drawer-slide-wrap')) {
+    var dt = document.getElementById('drawer-tags'); if (dt) dt.innerHTML = drawerTagsListHtml(i);
+    var dsw = document.getElementById('drawer-slide-wrap'); if (dsw) dsw.innerHTML = drawerSlideWrapHtml(i);
+    var dsc = document.getElementById('drawer-slide-counter'); if (dsc) dsc.innerHTML = drawerSlideCounterHtml(i);
+    var dtp = document.getElementById('drawer-tagpanel'); if (dtp) dtp.innerHTML = tagPanel(i);
+    var dsd = document.getElementById('drawer-side'); if (dsd) dsd.innerHTML = drawerSideHtml(i);
+    return;
+  }
+  CT.drawerKey = key;
+  el.className = 'on';
+  var center = '<div class="tcenter">' + previewHtml(i) + '<div id="drawer-slide-counter">' + drawerSlideCounterHtml(i) + '</div></div>';
   el.innerHTML = '<div class="veil" data-cclose="1"></div><div class="sheet wide"><button class="btn x" data-cclose="1" aria-label="Close">×</button><h3>' + esc(i.name) + '</h3>' +
-    '<div class="tags">' + (who ? '<span>From ' + esc(who) + '</span>' : '') + tags.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + (i.tagged ? '' : '<span>needs tagging</span>') + '</div>' +
-    likeRow +
-    '<div class="tgrid">' + tagPanel(i) + center + side + '</div></div>';
+    '<div class="tags" id="drawer-tags">' + drawerTagsListHtml(i) + '</div>' +
+    '<div id="drawer-slide-wrap">' + drawerSlideWrapHtml(i) + '</div>' +
+    '<div class="tgrid"><div id="drawer-tagpanel">' + tagPanel(i) + '</div>' + center + '<div class="tside" id="drawer-side">' + drawerSideHtml(i) + '</div></div></div>';
   igProcess();
 }
 document.addEventListener('click', function (e) {
@@ -3042,8 +3432,178 @@ document.addEventListener('click', function (e) {
   if ((b = t.closest('[data-psync]'))) { postsReload(true); return; }
   if ((b = t.closest('[data-mundodel]'))) {
     var ui = UT.id && IDEA_BY[UT.id];
-    if (ui) { tagSave(ui, 'museStatus', UT.prev); }
+    if (ui) {
+      if (UT.mode === 'prio') tagSave(ui, 'priority', UT.prev || 'normal');
+      else tagSave(ui, 'museStatus', UT.prev);
+    }
     hideUndoDelete();
+    return;
+  }
+  if ((b = t.closest('[data-prio]'))) {
+    var pi = IDEA_BY[b.getAttribute('data-pid')], pv = b.getAttribute('data-prio');
+    if (pi && pv) {
+      var pprev = pi.priority || 'normal';
+      tagSave(pi, 'priority', pv);
+      if (pv === 'removed') showUndoDelete(pi, pprev, 'prio');
+      else if (UT.id === pi.id) hideUndoDelete();
+      drawerRender(); show();
+    }
+    return;
+  }
+  if ((b = t.closest('[data-athsave]'))) {
+    var ai3 = IDEA_BY[b.getAttribute('data-athsave')];
+    if (ai3) {
+      tagSave(ai3, 'athletics', !ai3.athletics);
+      drawerRender();
+      if (CT.view === 'muse') museRefreshCard(ai3.id);
+      if (CT.view === 'fc') show();
+    }
+    return;
+  }
+  if ((b = t.closest('[data-athstats]'))) {
+    if (!DB) return;
+    var fv = (document.getElementById('ath-followers') || {}).value || '';
+    var psv = (document.getElementById('ath-posts') || {}).value || '';
+    var gv = (document.getElementById('ath-goal') || {}).value || '';
+    put('items', 'ath-stats-main', { kind: 'ath-stats', followers: fv.trim(), posts: psv.trim(), goal: gv.trim() });
+    show();
+    return;
+  }
+  if ((b = t.closest('[data-athtog]'))) {
+    var aid0 = b.getAttribute('data-athtog');
+    CT.athEdit[aid0] = !CT.athEdit[aid0];
+    show();
+    return;
+  }
+  if ((b = t.closest('[data-athtag]'))) {
+    var aId = b.getAttribute('data-aid'), aF = b.getAttribute('data-athtag'), aV = b.getAttribute('data-aval');
+    var aObj = IDEA_BY[aId];
+    if (aObj) {
+      var aCur = (aObj[aF] || []).slice(), aAt = aCur.indexOf(aV);
+      if (aAt >= 0) aCur.splice(aAt, 1); else aCur.push(aV);
+      tagSave(aObj, aF, aCur); show();
+    }
+    return;
+  }
+  if ((b = t.closest('[data-athadd]'))) {
+    var aId2 = b.getAttribute('data-aid'), aF2 = b.getAttribute('data-athadd'), aObj2 = IDEA_BY[aId2];
+    var aInp = document.querySelector('[data-athnew="' + aF2 + '"][data-aid="' + aId2 + '"]');
+    if (aObj2 && aInp && aInp.value.trim()) {
+      var aVal2 = aInp.value.trim(), aCur2 = (aObj2[aF2] || []).slice();
+      if (aCur2.indexOf(aVal2) < 0) aCur2.push(aVal2);
+      aInp.value = ''; aInp.blur();
+      tagSave(aObj2, aF2, aCur2); show();
+    }
+    return;
+  }
+  if ((b = t.closest('[data-calver]'))) { CT.calId = b.getAttribute('data-calver'); CT.calNew = false; show(); return; }
+  if ((b = t.closest('[data-calvopen]'))) { CT.calNew = true; show(); var cn = document.getElementById('calv-name'); if (cn) cn.focus(); return; }
+  if ((b = t.closest('[data-calvcancel]'))) { CT.calNew = false; show(); return; }
+  if ((b = t.closest('[data-calvadd]'))) {
+    if (!DB) return;
+    var cn2 = document.getElementById('calv-name'), vname = cn2 ? cn2.value.trim() : '';
+    if (!vname) return;
+    var nid = 'cal-' + Date.now().toString(36);
+    CT.calNew = false; CT.calId = nid;
+    put('items', nid, { kind: 'cal-version', name: vname });
+    show(); return;
+  }
+  if ((b = t.closest('[data-calvren]'))) {
+    if (!DB) return;
+    var cidR = activeCalId(); if (cidR === 'main') return;
+    var nv = prompt('Rename calendar version:', b.getAttribute('data-calname') || '');
+    if (nv && nv.trim()) { put('items', cidR, { name: nv.trim() }); show(); }
+    return;
+  }
+  if ((b = t.closest('[data-calvcopy]'))) {
+    if (!DB) return;
+    var cidC = activeCalId(); if (cidC === 'main') return;
+    var mainSlots = slots('main');
+    mainSlots.forEach(function (ms0) {
+      if (!slotFor(ms0.ideaId, cidC)) {
+        add('items', { kind: 'content-slot', ideaId: ms0.ideaId, name: ms0.name, post: ms0.post, shoot: ms0.shoot, done: ms0.done, calId: cidC });
+      }
+    });
+    show(); return;
+  }
+  if ((b = t.closest('[data-calvdel]'))) {
+    if (!DB) return;
+    var cidD = activeCalId(); if (cidD === 'main') return;
+    if (!confirm('Delete this calendar version and its posts? Main will not be touched.')) return;
+    slots(cidD).forEach(function (s0) { del('items', s0.id); });
+    dayNotes('', cidD).forEach(function (n0) { del('items', n0.id); });
+    del('items', cidD);
+    CT.calId = 'main';
+    show(); return;
+  }
+  if ((b = t.closest('[data-ytadd]'))) {
+    if (!DB) return;
+    var yu = (document.getElementById('yt-url') || {}).value || '';
+    var yid = ytIdOf(yu.trim());
+    if (!yid) { alert('Please paste a valid YouTube link (youtube.com/watch?v=..., youtu.be/..., or /shorts/...).'); return; }
+    var yt = ((document.getElementById('yt-title') || {}).value || '').trim() || ('YouTube · ' + yid);
+    var yn = ((document.getElementById('yt-note') || {}).value || '').trim();
+    add('items', { kind: 'youtube-ref', ytId: yid, url: yu.trim(), title: yt, note: yn });
+    show(); return;
+  }
+  if ((b = t.closest('[data-ytdel]'))) {
+    if (DB) del('items', b.getAttribute('data-ytdel'));
+    show(); return;
+  }
+  if ((b = t.closest('[data-cpromo]'))) {
+    if (!DB) return;
+    var sidP = b.getAttribute('data-cpromo');
+    put('items', sidP, { calId: 'main' });
+    show(); return;
+  }
+  if ((b = t.closest('[data-scstep]'))) {
+    var sci = IDEA_BY[CT.open];
+    if (sci) {
+      var stot = slideCountOf(sci), scurN = (CT.slideCur[sci.id] || 1) + (+b.getAttribute('data-scstep'));
+      if (scurN < 1) scurN = 1;
+      if (scurN > stot) scurN = stot;
+      CT.slideCur[sci.id] = scurN;
+      drawerRender();
+    }
+    return;
+  }
+  if ((b = t.closest('[data-scpin]'))) {
+    var scp = IDEA_BY[CT.open];
+    if (scp) {
+      var pinN = CT.slideCur[scp.id] || 1;
+      var pcur = (scp.slides || []).slice();
+      if (pcur.indexOf(pinN) < 0) {
+        pcur.push(pinN);
+        pcur.sort(function (a, b2) { return a - b2; });
+        tagSave(scp, 'slides', pcur);
+      }
+      CT.slideTagOpen[scp.id + ':' + pinN] = true;
+      drawerRender();
+    }
+    return;
+  }
+  if ((b = t.closest('[data-sntog]'))) {
+    var sni0 = IDEA_BY[CT.open], snNum = b.getAttribute('data-sntog');
+    if (sni0 && snNum) {
+      var stk = sni0.id + ':' + snNum;
+      CT.slideTagOpen[stk] = !CT.slideTagOpen[stk];
+      drawerRender();
+    }
+    return;
+  }
+  if ((b = t.closest('[data-snttag]'))) {
+    var sniT = IDEA_BY[CT.open], snF = b.getAttribute('data-snttag'), snV = b.getAttribute('data-snval'), snK = b.getAttribute('data-sn');
+    if (sniT && snF && snK) {
+      var allST = deepClone(sniT.slideTags || {});
+      var objST = allST[snK] || { themes: [], micro: [] };
+      var arrST = (Array.isArray(objST[snF]) ? objST[snF] : []).slice();
+      var atST = arrST.indexOf(snV);
+      if (atST >= 0) arrST.splice(atST, 1); else arrST.push(snV);
+      objST[snF] = arrST;
+      allST[snK] = objST;
+      tagSave(sniT, 'slideTags', allST);
+      drawerRender();
+    }
     return;
   }
   if ((b = t.closest('[data-mstatset]'))) {
@@ -3091,6 +3651,7 @@ document.addEventListener('click', function (e) {
       var scur = (si.slides || []).slice(), sat = scur.indexOf(snum), added = sat < 0;
       if (!added) scur.splice(sat, 1); else scur.push(snum);
       scur.sort(function (a, b2) { return a - b2; });
+      CT.slideCur[si.id] = snum;
       tagSave(si, 'slides', scur);
       drawerRender();
       if (added) {
@@ -3169,6 +3730,14 @@ document.addEventListener('keydown', function (e) {
     if (ab3) ab3.click();
     return;
   }
+  if (e.key === 'Enter' && (e.target.id === 'yt-url' || e.target.id === 'yt-title' || e.target.id === 'yt-note')) { var ytb = document.querySelector('[data-ytadd]'); if (ytb) ytb.click(); return; }
+  if (e.key === 'Enter' && e.target.id === 'calv-name') { var cvb = document.querySelector('[data-calvadd]'); if (cvb) cvb.click(); return; }
+  if (e.key === 'Enter' && e.target.getAttribute && e.target.getAttribute('data-athnew')) {
+    var af3 = e.target.getAttribute('data-athnew'), aid3 = e.target.getAttribute('data-aid');
+    var abA = document.querySelector('[data-athadd="' + af3 + '"][data-aid="' + aid3 + '"]');
+    if (abA) abA.click();
+    return;
+  }
   if (e.key === 'Enter' && e.target.id === 'authmail') { document.querySelector('[data-authsend]').click(); return; }
   if (e.key === 'Escape' && CT.open) { CT.open = null; drawerRender(); return; }
   if (e.key === 'Escape' && CT.dayModal) { noteAdd(); CT.dayModal = false; dayModalRender(); return; }
@@ -3196,6 +3765,7 @@ document.addEventListener('change', function (e) {
     if (li) { var lv = e.target.value.trim(); if (lv !== (li.likeNote || '')) tagSave(li, 'likeNote', lv); }
     return;
   }
+  if (e.target.matches && e.target.matches('[data-athf]')) { CT[e.target.getAttribute('data-athf')] = e.target.value; show(); return; }
   if (e.target.matches && e.target.matches('[data-mcoll]')) { CT.mcoll = e.target.value; CT.mth = ''; show(); return; }
   if (e.target.matches && e.target.matches('[data-gcoll]')) { CT.gcoll = e.target.value; GL.offset = 0; show(); return; }
   if (e.target.matches && e.target.matches('[data-gthsel]')) { CT.gth = e.target.value ? [e.target.value] : []; GL.offset = 0; show(); return; }
