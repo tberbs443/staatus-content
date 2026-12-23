@@ -1238,6 +1238,7 @@ body .mcard .pill { min-height: 22px; padding: 2px 7px; font-size: 10.5px; line-
 <script src="data/thumbs-muse.js"></script>
 <script src="data/posts.js"></script>
 <script src="data/thumbs-posts.js"></script>
+<script src="data/youtube.js"></script>
 <script src="data/seed.js"></script>
 <script src="config.js"></script>
 <script src="store.js"></script>
@@ -2744,8 +2745,14 @@ function youtubeItems() {
   var saved = itemsOf('youtube-ref').filter(function (x) { return x.ytId || ytIdOf(x.url); });
   var have = {};
   saved.forEach(function (x) { have[x.ytId || ytIdOf(x.url)] = true; });
+  var synced = (window.__YOUTUBE || []).filter(function (s) {
+    var vid = s.ytId || ytIdOf(s.url);
+    if (!vid || have[vid]) return false;
+    have[vid] = true;
+    return true;
+  });
   var seeded = SEED_YOUTUBE.filter(function (s) { return !have[s.ytId]; });
-  return saved.concat(seeded);
+  return saved.concat(synced, seeded);
 }
 function youtubeView() {
   var list = youtubeItems();
