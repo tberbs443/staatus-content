@@ -2813,7 +2813,7 @@ function athleticsView() {
     itemsMod('STAATUS Athletics content', 'fc', [['name', 'Post / idea', ''], ['date', 'Date', 'YYYY-MM-DD'], ['notes', 'Notes', '']], { sort: 'date' });
 }
 function museIdeas(stat) {
-  var list = IDEAS.filter(function (i) { return i.source === 'muse'; });
+  var list = IDEAS.filter(function (i) { return i.source === 'muse' && !i.brandHelp; });
   if (!stat || stat === 'all') return list;
   return list.filter(function (i) { return (i.museStatus || 'inbox') === stat; });
 }
