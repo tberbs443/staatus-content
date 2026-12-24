@@ -420,8 +420,12 @@ body.boarding{overflow:hidden}
 #boardpage .bitem img{display:block;width:100%;height:auto;pointer-events:none}
 #boardpage .bitem.bcard{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:10px;overflow:hidden;box-shadow:0 8px 26px rgba(0,0,0,.38);display:flex;flex-direction:column}
 #boardpage .bcard-img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:var(--soft)}
+#boardpage .bcard-iframe{width:100%;height:460px;border:0;background:#fff;display:block}
 #boardpage .bcard-noimg{aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;padding:12px;text-align:center;font-family:var(--font-mono);font-size:12px;color:var(--mute);background:var(--soft)}
-#boardpage .bcard-body{padding:9px 11px 10px;display:flex;flex-direction:column;gap:5px;pointer-events:auto}
+#boardpage .bcard-handle{padding:7px 10px 6px;background:var(--soft);border-bottom:1px solid var(--line);cursor:move;display:flex;justify-content:space-between;align-items:center;gap:6px}
+#boardpage .bcard-handle b{font-size:12.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#boardpage .bcard-handle span{font-family:var(--font-mono);font-size:10px;color:var(--mute);flex:none}
+#boardpage .bcard-body{padding:8px 10px 9px;display:flex;flex-direction:column;gap:5px;pointer-events:auto}
 #boardpage .bcard-title{font-size:13.5px;font-weight:700;line-height:1.25}
 #boardpage .bcard-tags{display:flex;flex-wrap:wrap;gap:4px}
 #boardpage .bcard-tags span{font-size:10px;font-family:var(--font-mono);background:var(--soft);padding:1px 5px}
@@ -1828,6 +1832,12 @@ function bdBuild(id) {
   bdApply(); bdChrome(); bdLoad();
 }
 // get the newest layout first, then the pictures; nothing can be moved until both are in
+function igEmbedUrlOf(u) {
+  var m = /^https?:\/\/(?:www\.)?instagram\.com\/(?:[\w.]+\/)?(p|reel|reels|tv)\/([\w-]+)/.exec(String(u || ''));
+  if (!m) return '';
+  var kind = m[1] === 'reels' ? 'reel' : m[1];
+  return 'https://www.instagram.com/' + kind + '/' + m[2] + '/embed/';
+}
 function bdLoad() {
   var id = BD.id, run = BD.run;
   if (!id || BD.loading) { bdChrome(); return; }
@@ -1837,8 +1847,10 @@ function bdLoad() {
     BD.items = BD.items.filter(function (p) { return !p.isCard; });
     shootLanePosts(about.shootLane).forEach(function (pp, idx) {
       var cp = 'scard:' + pp.id;
-      var base = bdSaved(cp) || bdSpot(idx);
-      BD.items.push({ path: cp, isCard: true, postId: pp.id, post: pp, x: base.x, y: base.y, w: base.w || 280, z: base.z != null ? base.z : idx });
+      var saved = bdSaved(cp);
+      var base = saved || { x: (idx % 4) * 370, y: Math.floor(idx / 4) * 580, w: 336, z: idx };
+      var cardW = saved ? Math.max(saved.w || 336, igEmbedUrlOf(pp.ref) ? 328 : 240) : 336;
+      BD.items.push({ path: cp, isCard: true, postId: pp.id, post: pp, x: base.x, y: base.y, w: cardW, z: base.z != null ? base.z : idx });
     });
     bdSync(); bdFitSoon();
   }
@@ -1879,8 +1891,10 @@ function bdSync() {
       liveIds[cp] = 1;
       var cur = BD.items.filter(function (x) { return x.path === cp; })[0];
       if (!cur) {
-        var base = bdSaved(cp) || bdSpot(idx);
-        BD.items.push({ path: cp, isCard: true, postId: pp.id, post: pp, x: base.x, y: base.y, w: base.w || 280, z: base.z != null ? base.z : idx });
+        var saved2 = bdSaved(cp);
+        var base = saved2 || { x: (idx % 4) * 370, y: Math.floor(idx / 4) * 580, w: 336, z: idx };
+        var cardW2 = saved2 ? Math.max(saved2.w || 336, igEmbedUrlOf(pp.ref) ? 328 : 240) : 336;
+        BD.items.push({ path: cp, isCard: true, postId: pp.id, post: pp, x: base.x, y: base.y, w: cardW2, z: base.z != null ? base.z : idx });
       } else {
         cur.post = pp;
       }
@@ -1889,35 +1903,42 @@ function bdSync() {
   }
   var seen = {};
   BD.items.forEach(function (p) {
-    if (!(BD.act && BD.act.item === p)) { var s = bdSaved(p.path); if (s) { p.x = s.x; p.y = s.y; p.w = s.w; p.z = s.z; } }
+    if (!(BD.act && BD.act.item === p)) { var s = bdSaved(p.path); if (s) { p.x = s.x; p.y = s.y; p.w = p.isCard && igEmbedUrlOf((p.post || {}).ref) ? Math.max(s.w || 336, 328) : s.w; p.z = s.z; } }
     seen[p.path] = 1;
     var n = BD.nodes[p.path];
     if (p.isCard) {
       var pp = p.post || {};
-      var thumb = thumbForUrl(pp.ref);
       var eff = String(pp.effort || '2');
       var refUrl = safeUrl(pp.ref);
+      var embedUrl = igEmbedUrlOf(pp.ref);
+      var ytId = ytIdOf(pp.ref);
+      var thumb = thumbForUrl(pp.ref);
+      var mediaHtml = embedUrl
+        ? '<iframe class="bcard-iframe" src="' + esc(embedUrl) + '" title="' + esc(pp.name) + '" loading="lazy" allow="encrypted-media; picture-in-picture" scrolling="yes"></iframe>'
+        : ytId
+          ? '<iframe class="bcard-iframe" style="height:220px" src="https://www.youtube.com/embed/' + esc(ytId) + '" title="' + esc(pp.name) + '" loading="lazy" allowfullscreen></iframe>'
+          : (thumb ? '<img class="bcard-img" src="' + thumb + '" alt="' + esc(pp.name) + '" draggable="false">' : '<div class="bcard-noimg">' + esc(pp.location || 'No link attached') + '</div>');
       var tags = (pp.people ? '<span>Who: ' + esc(pp.people) + '</span>' : '') +
         (pp.pieces ? '<span>Pieces: ' + esc(pp.pieces) + '</span>' : '') +
-        (pp.location ? '<span>@' + esc(pp.location) + '</span>' : '') +
-        '<span>' + esc(EFFORT_LABELS[eff] || 'Medium') + '</span>';
-      var cardHtml = (thumb ? '<img class="bcard-img" src="' + thumb + '" alt="' + esc(pp.name) + '" draggable="false">' : '<div class="bcard-noimg">' + esc(pp.location || 'Idea card') + '</div>') +
-        '<div class="bcard-body"><div class="bcard-title">' + esc(pp.name) + '</div>' +
-        '<div class="bcard-tags">' + tags + '</div>' +
-        '<div class="bcard-btns">' +
-          '<button class="pill" data-bdcard-shot="' + esc(pp.id) + '">' + (pp.shot ? '✓ Finished' : 'Finish / Shot') + '</button>' +
-          (refUrl ? '<button class="pill" data-pppreview="' + esc(pp.id) + '">Preview</button>' : '') +
-        '</div></div>' +
-        ['nw', 'ne', 'sw', 'se'].map(function (c) { return '<i class="bh ' + c + '" data-corner="' + c + '"></i>'; }).join('');
+        (pp.location ? '<span>@' + esc(pp.location) + '</span>' : '');
+      var sig = JSON.stringify([pp.name, pp.shot, pp.effort, pp.people, pp.pieces, pp.location, embedUrl, ytId, !!thumb]);
       if (!n) {
         n = BD.nodes[p.path] = document.createElement('div');
         n.className = 'bitem bcard';
         n.setAttribute('data-path', p.path);
         BD.world.appendChild(n);
       }
-      if (n.getAttribute('data-sig') !== JSON.stringify([pp.name, pp.shot, pp.effort, pp.people, pp.pieces, pp.location, !!thumb])) {
-        n.innerHTML = cardHtml;
-        n.setAttribute('data-sig', JSON.stringify([pp.name, pp.shot, pp.effort, pp.people, pp.pieces, pp.location, !!thumb]));
+      if (n.getAttribute('data-sig') !== sig) {
+        n.innerHTML = '<div class="bcard-handle" title="Drag here to move card"><b>' + esc(pp.name) + '</b><span>⋮⋮ ' + esc(EFFORT_LABELS[eff] || 'Medium') + '</span></div>' +
+          mediaHtml +
+          '<div class="bcard-body">' +
+            (tags ? '<div class="bcard-tags">' + tags + '</div>' : '') +
+            '<div class="bcard-btns">' +
+              '<button class="pill" data-bdcard-shot="' + esc(pp.id) + '">' + (pp.shot ? '✓ Finished' : 'Finish / Shot') + '</button>' +
+              (refUrl ? '<a class="pill" href="' + esc(refUrl) + '" target="_blank" rel="noopener">Open IG ↗</a>' : '') +
+            '</div></div>' +
+          ['nw', 'ne', 'sw', 'se'].map(function (c) { return '<i class="bh ' + c + '" data-corner="' + c + '"></i>'; }).join('');
+        n.setAttribute('data-sig', sig);
       }
       bdPlace(p);
       return;
@@ -3090,7 +3111,10 @@ function inspoModalRender() {
   var days = shootDaysList();
   var dayOpts = '<option value="">Ideas backlog (no shoot day)</option>' +
     days.map(function (d) { return '<option value="' + esc(d.id) + '">' + esc(d.name + (d.date ? ' (' + d.date + ')' : '')) + '</option>'; }).join('');
-  var embed = '<blockquote class="instagram-media" data-instgrm-permalink="' + esc(o.url) + '" data-instgrm-version="14" style="background:#fff;border:1px solid var(--line);margin:0 auto;padding:0;width:100%"><a href="' + esc(o.url) + '" target="_blank" rel="noopener" style="display:block;padding:40px 24px;text-align:center;color:#000">View this post on Instagram</a></blockquote>';
+  var emb = igEmbedUrlOf(o.url);
+  var embed = emb
+    ? '<iframe src="' + esc(emb) + '" title="' + esc(o.title || 'Instagram Post') + '" style="width:100%;height:560px;border:1px solid var(--line);background:#fff;display:block" allow="encrypted-media; picture-in-picture" scrolling="yes"></iframe>'
+    : '<blockquote class="instagram-media" data-instgrm-permalink="' + esc(o.url) + '" data-instgrm-version="14" style="background:#fff;border:1px solid var(--line);margin:0 auto;padding:0;width:100%"><a href="' + esc(o.url) + '" target="_blank" rel="noopener" style="display:block;padding:40px 24px;text-align:center;color:#000">View this post on Instagram</a></blockquote>';
   el.className = 'on';
   el.innerHTML = '<div class="veil" data-inspoclose="1"></div>' +
     '<div class="sheet" role="dialog" aria-modal="true">' +
