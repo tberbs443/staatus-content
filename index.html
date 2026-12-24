@@ -330,6 +330,29 @@ body .tpanel .pill{min-height:30px;padding:4px 10px;font-size:12px;line-height:1
 .ytbody{padding:12px 14px;display:flex;flex-direction:column;gap:6px}
 .ytbody b{font-size:14.5px;line-height:1.3}
 .ytmeta{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px;font-size:12px;color:var(--mute)}
+.ppform{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:14px;align-items:end}
+.ppform label{display:flex;flex-direction:column;gap:3px;font-family:var(--font-mono);font-size:10px;text-transform:uppercase;color:var(--mute)}
+.ppform input,.ppform select{width:100%;min-width:0;padding:6px 8px;font-size:13px}
+.ppform .ppwide{grid-column:span 2}
+@media(max-width:600px){.ppform .ppwide{grid-column:span 1}}
+.pplist{display:flex;flex-direction:column;gap:8px}
+.ppcard{border:1px solid var(--line);padding:10px 12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.pphead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.pphead b{font-size:14px;line-height:1.3}
+.ppmeta{display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:12px;color:var(--mute)}
+.ppchip{border:1px solid var(--soft);background:var(--soft);color:var(--fg);padding:1px 7px;font-size:11px;font-family:var(--font-mono)}
+.ppchip.eff-1{border-color:var(--fg);font-weight:600}
+.ppactions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ppactions select,.ppactions input[type="date"]{padding:3px 6px;font-size:12px}
+.sdgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px;margin-top:10px}
+.sdcard{border:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.sdhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--soft);padding-bottom:8px}
+.sdhead b{font-size:16px}
+.sdrollup{display:flex;flex-direction:column;gap:4px;font-size:12.5px;background:var(--soft);padding:8px 10px}
+.sdrollup div{display:flex;gap:6px;flex-wrap:wrap}
+.sdrollup span:first-child{font-family:var(--font-mono);font-size:10px;text-transform:uppercase;color:var(--mute);min-width:62px;padding-top:2px}
+.igadd{position:absolute;bottom:8px;right:8px;z-index:3;border:1px solid rgba(255,255,255,.5);background:rgba(10,16,26,.8);color:#fff;font-size:11px;padding:3px 8px;border-radius:999px;cursor:pointer}
+.igadd:hover{background:#fff;color:#000}
 .gwait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:14px;font-size:13px;color:var(--fg)}.gcard.seen .gwait{visibility:hidden}.gwait small{display:block;margin-top:8px;font-size:11px;opacity:.65}
 .ghit{position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;margin:0;background:transparent;cursor:inherit;display:flex;align-items:flex-end}
 .ghit span{display:block;width:100%;padding:8px 10px;background:#000;color:#fff;font-size:12px;line-height:1.3;text-align:left;opacity:0;transition:opacity .2s}.ghit:hover span,.ghit:focus-visible span{opacity:1}
@@ -1238,6 +1261,8 @@ body .mcard .pill { min-height: 22px; padding: 2px 7px; font-size: 10.5px; line-
 <script src="data/thumbs-muse.js"></script>
 <script src="data/posts.js"></script>
 <script src="data/thumbs-posts.js"></script>
+<script src="data/inspo-accounts.js"></script>
+<script src="data/inspo-thumbs.js"></script>
 <script src="data/youtube.js"></script>
 <script src="data/seed.js"></script>
 <script src="config.js"></script>
@@ -1560,7 +1585,8 @@ var CT = {
   tag: 'Untagged', mth: '', mstat: 'inbox', mwho: '', mcoll: '', pkind: '',
   tg: { micro: false, loc: false, notes: false, ath: false }, tmsg: '',
   slideCur: {}, slideTagOpen: {}, drawerKey: '',
-  athTheme: '', athMicro: '', athLoc: '', athEdit: {}
+  athTheme: '', athMicro: '', athLoc: '', athEdit: {},
+  inspoAcct: 'downloaded', inspoKind: '', inspoQ: ''
 };
 var MS = { open: {}, micro: {}, loc: {}, sig: '' };
 // ---------- favorites and tags ----------
@@ -2774,11 +2800,167 @@ function youtubeView() {
   }).join('') + '</div>' : '<p class="note">No YouTube videos saved yet. Paste a link above to add one.</p>';
   return mod('YouTube references · ' + list.length, addForm + cards, { live: true, tagText: 'YouTube', note: 'Reference mixes, edits, and videos saved from YouTube. Plays right inside the page.' });
 }
+var EFFORT_LABELS = { '1': 'Quick edit', '2': 'Medium edit', '3': 'Heavy design' };
+function ppSplitList(s) { return String(s || '').split(/[,;]+/).map(function (x) { return x.trim(); }).filter(Boolean); }
+function ppUniq(items, field) {
+  var out = [], seen = {};
+  items.forEach(function (p) {
+    ppSplitList(p[field]).forEach(function (v) {
+      var k = v.toLowerCase();
+      if (!seen[k]) { seen[k] = 1; out.push(v); }
+    });
+  });
+  return out;
+}
+function shootDaysList() {
+  return itemsOf('shoot-day').slice().sort(function (a, b) {
+    if (a.date && b.date) return a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
+    if (a.date) return -1;
+    if (b.date) return 1;
+    return String(a.createdAt || '') < String(b.createdAt || '') ? -1 : 1;
+  });
+}
+function pipelinePosts() { return itemsOf('pipeline-post'); }
+function shootView() {
+  var posts = pipelinePosts();
+  var days = shootDaysList();
+  var dayBy = {}; days.forEach(function (d) { dayBy[d.id] = d; });
+  var unsched = posts.filter(function (p) { return !p.shot && !p.scheduledDate && (!p.shootDayId || !dayBy[p.shootDayId]); });
+  var shotReady = posts.filter(function (p) { return !!p.shot && !p.scheduledDate; })
+    .sort(function (a, b) { return (+a.effort || 2) - (+b.effort || 2) || String(a.name).localeCompare(String(b.name)); });
+  var scheduled = posts.filter(function (p) { return !!p.scheduledDate; })
+    .sort(function (a, b) { return a.scheduledDate < b.scheduledDate ? -1 : 1; });
+  var off = DB ? '' : ' disabled';
+
+  function assignSelect(p) {
+    return '<select data-ppassign="' + esc(p.id) + '" aria-label="Assign to shoot day"' + off + '>' +
+      '<option value="">No shoot day</option>' +
+      days.map(function (d) {
+        var lbl = d.name + (d.date ? ' (' + d.date + ')' : '');
+        return '<option value="' + esc(d.id) + '"' + (p.shootDayId === d.id ? ' selected' : '') + '>' + esc(lbl) + '</option>';
+      }).join('') + '</select>';
+  }
+  function ppCardHtml(p) {
+    var eff = String(p.effort || '2');
+    var refUrl = safeUrl(p.ref);
+    var chips = '<span class="ppchip eff-' + esc(eff) + '">' + esc(EFFORT_LABELS[eff] || 'Medium edit') + '</span>' +
+      (p.people ? '<span class="ppchip">Who: ' + esc(p.people) + '</span>' : '') +
+      (p.pieces ? '<span class="ppchip">Pieces: ' + esc(p.pieces) + '</span>' : '') +
+      (p.location ? '<span class="ppchip">Loc: ' + esc(p.location) + '</span>' : '');
+    return '<div class="ppcard">' +
+      '<div class="pphead"><b>' + esc(p.name) + '</b>' + (refUrl ? '<a class="pill" href="' + esc(refUrl) + '" target="_blank" rel="noopener">Ref ↗</a>' : '') + '</div>' +
+      '<div class="ppmeta">' + chips + '</div>' +
+      '<div class="ppactions">' +
+        assignSelect(p) +
+        '<button class="pill" data-ppshot="' + esc(p.id) + '" aria-pressed="' + (!!p.shot) + '"' + off + '>' + (p.shot ? '✓ Shot' : 'Mark shot') + '</button>' +
+        '<button class="pill" data-ppdel="' + esc(p.id) + '"' + off + '>Remove</button>' +
+      '</div></div>';
+  }
+
+  var addPostForm = '<div class="ppform">' +
+    '<label class="ppwide">Post idea<input type="text" id="pp-name" placeholder="e.g. Friend hangout on digicam"' + off + '></label>' +
+    '<label>Ref link (optional)<input type="url" id="pp-ref" placeholder="IG / YouTube link"' + off + '></label>' +
+    '<label>Who\'s needed<input type="text" id="pp-people" placeholder="Conor, Teo, 2 friends"' + off + '></label>' +
+    '<label>Pieces needed<input type="text" id="pp-pieces" placeholder="black hoodie, sweatpants"' + off + '></label>' +
+    '<label>Location<input type="text" id="pp-loc" placeholder="Beantrust, car, street"' + off + '></label>' +
+    '<label>Edit effort<select id="pp-effort"' + off + '><option value="1">Quick edit</option><option value="2" selected>Medium edit</option><option value="3">Heavy design</option></select></label>' +
+    '<button class="btn" data-ppadd="1"' + off + '>+ Add idea</button>' +
+    '</div>';
+
+  var unschedHtml = unsched.length
+    ? '<div class="pplist">' + unsched.map(ppCardHtml).join('') + '</div>'
+    : '<p class="note" style="margin:0">No unscheduled ideas right now. Dump every post idea above with no date, then group them into a content day.</p>';
+
+  var addDayForm = '<div class="ppform">' +
+    '<label class="ppwide">Content / shoot day name<input type="text" id="sd-name" placeholder="e.g. January Content Day"' + off + '></label>' +
+    '<label>Date (optional)<input type="date" id="sd-date"' + off + '></label>' +
+    '<label>Location / notes<input type="text" id="sd-notes" placeholder="Beverly + studio"' + off + '></label>' +
+    '<button class="btn" data-sdadd="1"' + off + '>+ New shoot day</button>' +
+    '</div>';
+
+  var daysHtml = days.length ? '<div class="sdgrid">' + days.map(function (d) {
+    var dp = posts.filter(function (p) { return p.shootDayId === d.id && !p.scheduledDate; });
+    var who = ppUniq(dp, 'people'), pcs = ppUniq(dp, 'pieces'), locs = ppUniq(dp, 'location');
+    var shotN = dp.filter(function (p) { return !!p.shot; }).length;
+    var rollup = (who.length || pcs.length || locs.length) ? '<div class="sdrollup">' +
+      (who.length ? '<div><span>Who</span><span>' + esc(who.join(', ')) + '</span></div>' : '') +
+      (pcs.length ? '<div><span>Pieces</span><span>' + esc(pcs.join(', ')) + '</span></div>' : '') +
+      (locs.length ? '<div><span>Spots</span><span>' + esc(locs.join(', ')) + '</span></div>' : '') +
+      '</div>' : '';
+    var body = dp.length ? '<div class="pplist">' + dp.map(ppCardHtml).join('') + '</div>'
+      : '<p class="note" style="margin:0">No ideas assigned yet. Pick this day on any idea above.</p>';
+    return '<div class="sdcard">' +
+      '<div class="sdhead"><div><b>' + esc(d.name) + '</b>' + (d.date ? '<span class="sub">' + esc(nice(d.date)) + (d.notes ? ' · ' + esc(d.notes) : '') + '</span>' : (d.notes ? '<span class="sub">' + esc(d.notes) + '</span>' : '')) + '</div>' +
+      '<div style="display:flex;gap:6px;align-items:center"><span class="tag">' + shotN + '/' + dp.length + ' shot</span><button class="pill" data-sddel="' + esc(d.id) + '"' + off + '>Delete</button></div></div>' +
+      rollup + body + '</div>';
+  }).join('') + '</div>' : '<p class="note" style="margin:0">No shoot days yet. Create one (like “January Content Day”) to batch everything into 1–2 days a month.</p>';
+
+  var readyHtml = shotReady.length ? '<div class="pplist">' + shotReady.map(function (p) {
+    var eff = String(p.effort || '2'), refUrl = safeUrl(p.ref);
+    return '<div class="ppcard"><div class="pphead"><div><b>' + esc(p.name) + '</b> <span class="ppchip eff-' + esc(eff) + '">' + esc(EFFORT_LABELS[eff] || 'Medium edit') + '</span></div>' +
+      (refUrl ? '<a class="pill" href="' + esc(refUrl) + '" target="_blank" rel="noopener">Ref ↗</a>' : '') + '</div>' +
+      '<div class="ppactions"><input type="date" id="ppdate-' + esc(p.id) + '" value="' + esc(nextPostDay(takenPostDays())) + '"' + off + '>' +
+      '<button class="btn" data-ppsched="' + esc(p.id) + '"' + off + '>Put on Calendar</button>' +
+      '<button class="pill" data-ppshot="' + esc(p.id) + '"' + off + '>Undo shot</button></div></div>';
+  }).join('') + '</div>' : '<p class="note" style="margin:0">Nothing marked shot yet. Once you shoot a batch, mark them shot and they line up here easiest-edit-first.</p>';
+
+  var schedHtml = scheduled.length ? '<div class="pplist">' + scheduled.slice(0, 12).map(function (p) {
+    return '<div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--soft)"><span><b>' + esc(p.name) + '</b></span><span class="note" style="margin:0">' + esc(nice(p.scheduledDate)) + '</span></div>';
+  }).join('') + '</div>' : '';
+
+  return mod('Shoot pipeline', stats([[unsched.length, 'Unscheduled ideas'], [days.length, 'Shoot days'], [shotReady.length, 'Shot · ready'], [scheduled.length, 'On calendar']]), { live: true, tagText: 'Conor workflow', note: '1. Dump ideas with no date → 2. Batch them into 1–2 content days → 3. Mark shot & schedule easiest edits first.' }) +
+    mod('1. Unscheduled ideas (no date yet)', addPostForm + unschedHtml, { live: true, tagText: String(unsched.length) }) +
+    mod('2. Content / shoot days', addDayForm + daysHtml, { live: true, tagText: String(days.length), note: 'Each shoot day auto-combines who, pieces, and locations across every post assigned to it.' }) +
+    mod('3. Shot & ready to post (easiest first)', readyHtml + (schedHtml ? '<details class="archived" style="margin-top:12px"><summary>Already scheduled · ' + scheduled.length + '</summary>' + schedHtml + '</details>' : ''), { live: true, tagText: String(shotReady.length) });
+}
+function accountsView() {
+  var accts = window.__INSPO_ACCOUNTS || {};
+  var thumbs = window.__INSPO_THUMBS || {};
+  var names = Object.keys(accts).sort();
+  if (!names.length) return mod('Tracked Instagram accounts', '<p class="note">No tracked accounts synced yet. Run <code>python3 sync_accounts.py --push</code>.</p>', { live: true });
+  var cur = accts[CT.inspoAcct] ? CT.inspoAcct : names[0];
+  var acct = accts[cur];
+  var all = acct.posts || [];
+  var counts = { Carousel: 0, Reel: 0, Image: 0 };
+  all.forEach(function (p) { if (p[3] in counts) counts[p[3]]++; });
+  var q = String(CT.inspoQ || '').toLowerCase();
+  var list = all.filter(function (p) {
+    if (CT.inspoKind && p[3] !== CT.inspoKind) return false;
+    if (q && (String(p[2] || '') + ' ' + String(p[7] || '')).toLowerCase().indexOf(q) < 0) return false;
+    return true;
+  });
+  var acctPills = names.map(function (k) {
+    var a = accts[k];
+    return '<button class="pill" data-inspoacct="' + esc(k) + '" aria-pressed="' + (k === cur) + '">@' + esc(a.username || k) + ' · ' + (a.posts || []).length + '</button>';
+  }).join('');
+  var kindPills = '<button class="pill" data-inspokind="" aria-pressed="' + (!CT.inspoKind) + '">All · ' + all.length + '</button>' +
+    ['Carousel', 'Reel', 'Image'].filter(function (k) { return counts[k]; }).map(function (k) {
+      return '<button class="pill" data-inspokind="' + k + '" aria-pressed="' + (CT.inspoKind === k) + '">' + k + ' · ' + counts[k] + '</button>';
+    }).join('');
+  var cards = list.map(function (p) {
+    var url = 'https://www.instagram.com/' + (p[6] || 'p') + '/' + p[0] + '/';
+    var img = thumbs[p[0]];
+    var badge = p[3] === 'Reel' ? '▶ Reel' : p[3] === 'Carousel' ? '❐' : '';
+    var media = img ? '<img src="' + img + '" alt="' + esc(p[2]) + '" loading="lazy">' : '<div class="igempty">' + esc(p[2]) + '</div>';
+    var addBtn = DB ? '<button class="igadd" data-insposhoot="' + esc(p[0]) + '" data-inspotitle="' + esc(p[2]) + '" data-inspourl="' + esc(url) + '" title="Send to Shoot Pipeline">+ Shoot</button>' : '';
+    return '<div class="igpost" style="position:relative">' +
+      '<a href="' + esc(url) + '" target="_blank" rel="noopener" title="' + esc(p[2] + ' (' + p[1] + ')') + '" style="display:block;width:100%;height:100%">' +
+        media + (badge ? '<span class="igbadge">' + badge + '</span>' : '') +
+        '<div class="igover"><b>' + esc(p[2]) + '</b><span>' + esc(p[1]) + (p[4] ? ' · ♥ ' + esc(p[4]) : '') + ' · 💬 ' + esc(p[5]) + '</span></div>' +
+      '</a>' + addBtn + '</div>';
+  }).join('');
+  var fol = acct.followers ? acct.followers.toLocaleString() : '—';
+  return mod('@' + esc(acct.username || cur) + ' · ' + all.length + ' posts',
+    '<div class="ighead"><div class="filters">' + (names.length > 1 ? acctPills : '') + kindPills + '<input type="search" id="inspo-q" placeholder="Search captions…" value="' + esc(CT.inspoQ || '') + '"></div>' +
+    '<a class="note" href="https://www.instagram.com/' + esc(acct.username || cur) + '/" target="_blank" rel="noopener" style="margin:0">@' + esc(acct.username || cur) + ' (' + fol + ' followers) ↗</a></div>' +
+    '<div class="iggrid">' + cards + '</div>',
+    { live: true, tagText: 'Full account', note: 'All ' + all.length + ' posts pulled via Meta API from @' + (acct.username || cur) + '. Hover for stats, click to open on IG, or tap + Shoot to send an idea to Conor’s Shoot Pipeline.' });
+}
 function contentPanel() {
-  var tabs = [['plan', 'Plan'], ['gallery', 'Gallery'], ['ideas', 'Ideas'], ['tags', 'Tags'], ['muse', 'Muse'], ['posted', 'Posted'], ['youtube', 'YouTube'], ['fc', 'STAATUS Athletics']];
+  var tabs = [['plan', 'Plan'], ['shoot', 'Shoot'], ['gallery', 'Gallery'], ['ideas', 'Ideas'], ['tags', 'Tags'], ['muse', 'Muse'], ['posted', 'Posted'], ['accounts', 'Accounts'], ['youtube', 'YouTube'], ['fc', 'STAATUS Athletics']];
   var seg = '<div class="seg">' + tabs.map(function (t) { return '<button data-cview="' + t[0] + '" aria-pressed="' + (CT.view === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>';
   var note = DB ? '' : '<p class="note">' + esc(CONN) + ' Planning is read only until the database connects.</p>';
-  var v = CT.view === 'gallery' ? galleryView() : CT.view === 'ideas' ? ideasView() : CT.view === 'tags' ? tagsView() : CT.view === 'muse' ? museView() : CT.view === 'posted' ? postedView() : CT.view === 'youtube' ? youtubeView() : CT.view === 'fc' ? athleticsView() : planView();
+  var v = CT.view === 'shoot' ? shootView() : CT.view === 'gallery' ? galleryView() : CT.view === 'ideas' ? ideasView() : CT.view === 'tags' ? tagsView() : CT.view === 'muse' ? museView() : CT.view === 'posted' ? postedView() : CT.view === 'accounts' ? accountsView() : CT.view === 'youtube' ? youtubeView() : CT.view === 'fc' ? athleticsView() : planView();
   var stack = CT.view !== 'gallery' && CT.view !== 'ideas' && CT.view !== 'tags' && CT.view !== 'muse';
   return '<div style="grid-column: span 12;min-width:0">' + seg + note + '<div' + (stack ? ' class="cstack"' : '') + '>' + v + '</div></div>';
 }
@@ -3366,6 +3548,7 @@ function drawerSideHtml(i) {
   var code = videoCode(i.refs[Math.min(CT.ref, i.refs.length - 1)]);
   var fav = code ? '<div class="btnrow"><button class="btn favbtn" data-fav="' + code + '" data-favidea="' + i.id + '" aria-pressed="' + isFav(code) + '">' + (isFav(code) ? '♥ Favorited' : '♡ Favorite this video') + '</button></div>' : '';
   var athBtn = '<div class="btnrow"><button class="btn" data-athsave="' + esc(i.id) + '" aria-pressed="' + (!!i.athletics) + '">' + (i.athletics ? '✓ Saved in STAATUS Athletics' : 'Save under STAATUS Athletics') + '</button></div>';
+  var shootBtn = '<div class="btnrow"><button class="btn" data-ideashoot="' + esc(i.id) + '"' + (DB ? '' : ' disabled') + '>+ Send to Shoot Pipeline</button></div>';
   var prio = i.priority || 'normal';
   var prioBtns = '<div class="priorow">' +
     (prio === 'later'
@@ -3375,7 +3558,7 @@ function drawerSideHtml(i) {
       ? '<button class="btn" data-prio="normal" data-pid="' + esc(i.id) + '">Restore idea</button>'
       : '<button class="btn" data-prio="removed" data-pid="' + esc(i.id) + '">Remove</button>') +
     '</div>';
-  return plan + fav + athBtn + prioBtns +
+  return plan + fav + athBtn + shootBtn + prioBtns +
     '<div class="btnrow"><button class="btn" data-mbboard="' + i.id + '">Open moodboard →</button></div>' +
     (other ? '<p class="note">' + other + '</p>' : '') +
     '<p class="note">' + (i.source === 'muse' ? 'Muse upload (' + esc(who || 'Shared') + '): ' : 'Vault note: ') + esc(i.path) + '</p>';
@@ -3542,6 +3725,91 @@ document.addEventListener('click', function (e) {
     del('items', cidD);
     CT.calId = 'main';
     show(); return;
+  }
+  if ((b = t.closest('[data-ppadd]'))) {
+    if (!DB) return;
+    var pnm = ((document.getElementById('pp-name') || {}).value || '').trim();
+    if (!pnm) { alert('Give the post idea a name first.'); return; }
+    add('items', {
+      kind: 'pipeline-post',
+      name: pnm,
+      ref: ((document.getElementById('pp-ref') || {}).value || '').trim(),
+      people: ((document.getElementById('pp-people') || {}).value || '').trim(),
+      pieces: ((document.getElementById('pp-pieces') || {}).value || '').trim(),
+      location: ((document.getElementById('pp-loc') || {}).value || '').trim(),
+      effort: ((document.getElementById('pp-effort') || {}).value || '2'),
+      shootDayId: '', shot: false, scheduledDate: ''
+    });
+    show(); return;
+  }
+  if ((b = t.closest('[data-ppdel]'))) { if (DB) del('items', b.getAttribute('data-ppdel')); show(); return; }
+  if ((b = t.closest('[data-ppshot]'))) {
+    if (!DB) return;
+    var ppid = b.getAttribute('data-ppshot');
+    var ppo = pipelinePosts().filter(function (x) { return x.id === ppid; })[0];
+    if (ppo) put('items', ppid, { shot: !ppo.shot });
+    show(); return;
+  }
+  if ((b = t.closest('[data-ppsched]'))) {
+    if (!DB) return;
+    var psid = b.getAttribute('data-ppsched');
+    var pso = pipelinePosts().filter(function (x) { return x.id === psid; })[0];
+    var dt = ((document.getElementById('ppdate-' + psid) || {}).value || '').trim();
+    if (!pso || !dt) return;
+    var cidT = activeCalId();
+    add('items', { kind: 'content-slot', ideaId: pso.ideaId || psid, name: pso.name, post: dt, shoot: shootDayFor(dt), done: false, calId: cidT });
+    put('items', psid, { scheduledDate: dt, shot: true });
+    show(); return;
+  }
+  if ((b = t.closest('[data-sdadd]'))) {
+    if (!DB) return;
+    var snm = ((document.getElementById('sd-name') || {}).value || '').trim();
+    if (!snm) { alert('Give the shoot day a name first.'); return; }
+    add('items', {
+      kind: 'shoot-day',
+      name: snm,
+      date: ((document.getElementById('sd-date') || {}).value || '').trim(),
+      notes: ((document.getElementById('sd-notes') || {}).value || '').trim()
+    });
+    show(); return;
+  }
+  if ((b = t.closest('[data-sddel]'))) {
+    if (!DB) return;
+    var sdid = b.getAttribute('data-sddel');
+    pipelinePosts().forEach(function (p) { if (p.shootDayId === sdid) put('items', p.id, { shootDayId: '' }); });
+    del('items', sdid);
+    show(); return;
+  }
+  if ((b = t.closest('[data-ideashoot]'))) {
+    if (!DB) return;
+    var isi = IDEA_BY[b.getAttribute('data-ideashoot')];
+    if (isi) {
+      add('items', {
+        kind: 'pipeline-post',
+        ideaId: isi.id,
+        name: isi.name,
+        ref: (isi.refs && isi.refs[0]) || '',
+        people: '', pieces: '',
+        location: (isi.location || []).join(', '),
+        effort: '2', shootDayId: '', shot: false, scheduledDate: ''
+      });
+      CT.open = null; CT.view = 'shoot'; drawerRender(); show();
+    }
+    return;
+  }
+  if ((b = t.closest('[data-inspoacct]'))) { CT.inspoAcct = b.getAttribute('data-inspoacct'); show(); return; }
+  if ((b = t.closest('[data-inspokind]'))) { CT.inspoKind = b.getAttribute('data-inspokind'); show(); return; }
+  if ((b = t.closest('[data-insposhoot]'))) {
+    if (!DB) return;
+    add('items', {
+      kind: 'pipeline-post',
+      name: b.getAttribute('data-inspotitle') || 'Instagram idea',
+      ref: b.getAttribute('data-inspourl') || '',
+      people: '', pieces: '', location: '', effort: '2',
+      shootDayId: '', shot: false, scheduledDate: ''
+    });
+    b.textContent = '✓ Added';
+    return;
   }
   if ((b = t.closest('[data-ytadd]'))) {
     if (!DB) return;
@@ -3752,6 +4020,7 @@ document.addEventListener('keydown', function (e) {
 });
 document.addEventListener('input', function (e) {
   var id = e.target.id || '';
+  if (e.target.id === 'inspo-q') { CT.inspoQ = e.target.value; show(); var iq = document.getElementById('inspo-q'); if (iq) { iq.focus(); iq.setSelectionRange(iq.value.length, iq.value.length); } return; }
   if (id === 'cq-fl') { CT.fl.q = e.target.value; var g = document.getElementById('ideagrid'); if (g) g.innerHTML = ideaCards(); }
   if (id === 'cq-fw') { CT.fw.q = e.target.value; graphRefresh(); }
 });
@@ -3771,6 +4040,10 @@ document.addEventListener('change', function (e) {
     var li = IDEA_BY[e.target.getAttribute('data-mlike')];
     if (li) { var lv = e.target.value.trim(); if (lv !== (li.likeNote || '')) tagSave(li, 'likeNote', lv); }
     return;
+  }
+  if (e.target.matches && e.target.matches('[data-ppassign]')) {
+    if (DB) put('items', e.target.getAttribute('data-ppassign'), { shootDayId: e.target.value });
+    show(); return;
   }
   if (e.target.matches && e.target.matches('[data-athf]')) { CT[e.target.getAttribute('data-athf')] = e.target.value; show(); return; }
   if (e.target.matches && e.target.matches('[data-mcoll]')) { CT.mcoll = e.target.value; CT.mth = ''; show(); return; }
