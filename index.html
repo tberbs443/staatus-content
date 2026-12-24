@@ -390,6 +390,17 @@ body .tpanel .pill{min-height:30px;padding:4px 10px;font-size:12px;line-height:1
 #inspomodal .x{position:absolute;top:12px;right:12px}
 #inspomodal .ig-split{display:grid;grid-template-columns:minmax(260px,380px) minmax(0,1fr);gap:18px;align-items:start;margin-top:10px}
 @media(max-width:720px){#inspomodal .ig-split{grid-template-columns:1fr}}
+#bdaddmodal{position:fixed;inset:0;z-index:62;display:none}
+#bdaddmodal.on{display:block}
+#bdaddmodal .veil{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+#bdaddmodal .sheet{position:absolute;top:5vh;left:50%;transform:translateX(-50%);width:min(640px,94vw);max-height:88vh;overflow-y:auto;background:var(--bg);border:1px solid var(--line);border-radius:var(--g-radius,16px);padding:18px 20px 22px}
+#bdaddmodal .x{position:absolute;top:12px;right:12px}
+#bdaddmodal .baplist{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+#bdaddmodal .baprow{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--soft);padding:6px 8px}
+#bdaddmodal .baprow img{width:42px;height:42px;object-fit:cover;flex:none;border:1px solid var(--soft)}
+#bdaddmodal .bapinfo{flex:1;min-width:0;display:flex;flex-direction:column}
+#bdaddmodal .bapinfo b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bdaddmodal .bapinfo span{font-size:11px;color:var(--mute)}
 .gwait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:14px;font-size:13px;color:var(--fg)}.gcard.seen .gwait{visibility:hidden}.gwait small{display:block;margin-top:8px;font-size:11px;opacity:.65}
 .ghit{position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;margin:0;background:transparent;cursor:inherit;display:flex;align-items:flex-end}
 .ghit span{display:block;width:100%;padding:8px 10px;background:#000;color:#fff;font-size:12px;line-height:1.3;text-align:left;opacity:0;transition:opacity .2s}.ghit:hover span,.ghit:focus-visible span{opacity:1}
@@ -1808,7 +1819,7 @@ function bdBuild(id) {
   var el = BD.el = document.createElement('div');
   el.id = 'boardpage';
   el.innerHTML = '<div class="bhead"><button class="btn" data-bd="back">← Back</button><div class="btitle"><span>' + esc(about.label) + '</span><h2>' + esc(about.name) + '</h2></div>' +
-    '<div class="btools"><button class="btn" data-bd="add">+ Add pictures</button><button class="btn" data-bd="out" aria-label="Zoom out">−</button><span class="bzoom"></span><button class="btn" data-bd="in" aria-label="Zoom in">+</button><button class="btn" data-bd="fit">Fit all</button></div></div>' +
+    '<div class="btools">' + (about.shootLane ? '<button class="btn" data-bdaddpost="1">+ Add post</button>' : '') + '<button class="btn" data-bd="add">+ Add pictures</button><button class="btn" data-bd="out" aria-label="Zoom out">−</button><span class="bzoom"></span><button class="btn" data-bd="in" aria-label="Zoom in">+</button><button class="btn" data-bd="fit">Fit all</button></div></div>' +
     '<div class="bstage" tabindex="0" aria-label="Moodboard canvas"><div class="bworld"></div><div class="bempty"></div><div class="bbar"></div><div class="bnote" role="status"></div></div>';
   document.body.appendChild(el);
   document.body.classList.add('boarding');
@@ -3757,6 +3768,44 @@ function drawerSideHtml(i) {
     (other ? '<p class="note">' + other + '</p>' : '') +
     '<p class="note">' + (i.source === 'muse' ? 'Muse upload (' + esc(who || 'Shared') + '): ' : 'Vault note: ') + esc(i.path) + '</p>';
 }
+var BAP = { open: false, q: '' };
+function bdAddPostModalRender() {
+  var el = document.getElementById('bdaddmodal');
+  if (!el) { el = document.createElement('div'); el.id = 'bdaddmodal'; document.body.appendChild(el); }
+  if (!BAP.open || !BD.id) { el.className = ''; el.innerHTML = ''; return; }
+  var about = bdAbout(BD.id);
+  if (!about || !about.shootLane) { el.className = ''; el.innerHTML = ''; return; }
+  var lane = about.shootLane;
+  var existingIds = {};
+  shootLanePosts(lane).forEach(function (p) { if (p.ideaId) existingIds[p.ideaId] = 1; });
+  var q = String(BAP.q || '').toLowerCase();
+  var pool = allApprovedIdeas().filter(function (i) {
+    if (!q) return true;
+    return (String(i.name || '') + ' ' + (i.micro || []).join(' ') + ' ' + (i.themes || []).join(' ') + ' ' + (i.location || []).join(' ')).toLowerCase().indexOf(q) >= 0;
+  }).slice(0, 30);
+  var rowsHtml = pool.map(function (i) {
+    var th = i.refs && i.refs[0] ? thumbForUrl(i.refs[0]) : '';
+    var already = !!existingIds[i.id];
+    return '<div class="baprow">' +
+      (th ? '<img src="' + th + '" alt="">' : '') +
+      '<div class="bapinfo"><b>' + esc(i.name) + '</b><span>' + esc((i.micro || []).slice(0, 2).map(shortMicro).join(', ') || (i.themes || []).join(', ') || 'No tags') + '</span></div>' +
+      '<button class="pill" data-bappick="' + esc(i.id) + '"' + (already ? ' disabled' : '') + '>' + (already ? '✓ On board' : '+ Add') + '</button>' +
+      '</div>';
+  }).join('');
+  el.className = 'on';
+  el.innerHTML = '<div class="veil" data-bapclose="1"></div>' +
+    '<div class="sheet" role="dialog" aria-modal="true">' +
+      '<button class="btn x" data-bapclose="1" aria-label="Close">×</button>' +
+      '<h3 style="margin:0 36px 8px 0">Add posts to “' + esc(about.name) + '”</h3>' +
+      '<div class="ppform" style="margin-bottom:10px">' +
+        '<label>Quick custom post<input type="text" id="bap-name" placeholder="Post idea title"></label>' +
+        '<label>Ref link (optional)<input type="url" id="bap-ref" placeholder="IG / YouTube URL"></label>' +
+        '<button class="btn" data-bapcustom="1">+ Add</button>' +
+      '</div>' +
+      '<input type="search" id="bap-q" value="' + esc(BAP.q || '') + '" placeholder="Search saved ideas by name, tag, or location…" style="width:100%;padding:7px 10px">' +
+      '<div class="baplist">' + (rowsHtml || '<p class="note">No matching ideas.</p>') + '</div>' +
+    '</div>';
+}
 function drawerRender() {
   var el = document.getElementById('drawer'); if (!el) { el = document.createElement('div'); el.id = 'drawer'; document.body.appendChild(el); }
   var i = CT.open && IDEA_BY[CT.open];
@@ -3919,6 +3968,31 @@ document.addEventListener('click', function (e) {
     del('items', cidD);
     CT.calId = 'main';
     show(); return;
+  }
+  if ((b = t.closest('[data-bdaddpost]'))) { BAP.open = true; BAP.q = ''; bdAddPostModalRender(); var qEl = document.getElementById('bap-q'); if (qEl) qEl.focus(); return; }
+  if ((b = t.closest('[data-bapclose]'))) { BAP.open = false; bdAddPostModalRender(); return; }
+  if ((b = t.closest('[data-bapcustom]'))) {
+    if (!DB || !BD.id) return;
+    var ab = bdAbout(BD.id); if (!ab || !ab.shootLane) return;
+    var nm = ((document.getElementById('bap-name') || {}).value || '').trim();
+    if (!nm) return;
+    var rf = ((document.getElementById('bap-ref') || {}).value || '').trim();
+    var sdId = (ab.shootLane === 'backlog' || ab.shootLane === 'shot') ? '' : ab.shootLane;
+    add('items', { kind: 'pipeline-post', name: nm, ref: rf, people: '', pieces: '', location: '', effort: '2', shootDayId: sdId, shot: ab.shootLane === 'shot', scheduledDate: '' });
+    bdSync(); bdFitSoon(); bdAddPostModalRender();
+    return;
+  }
+  if ((b = t.closest('[data-bappick]'))) {
+    if (!DB || !BD.id) return;
+    var ab2 = bdAbout(BD.id); if (!ab2 || !ab2.shootLane) return;
+    var idea = IDEA_BY[b.getAttribute('data-bappick')];
+    if (!idea) return;
+    var sdId2 = (ab2.shootLane === 'backlog' || ab2.shootLane === 'shot') ? '' : ab2.shootLane;
+    var ex = pipelinePosts().filter(function (p) { return p.ideaId === idea.id; })[0];
+    if (ex) put('items', ex.id, { shootDayId: sdId2, shot: ab2.shootLane === 'shot' });
+    else add('items', { kind: 'pipeline-post', ideaId: idea.id, name: idea.name, ref: (idea.refs && idea.refs[0]) || '', people: '', pieces: '', location: (idea.location || []).join(', '), effort: '2', shootDayId: sdId2, shot: ab2.shootLane === 'shot', scheduledDate: '' });
+    bdSync(); bdFitSoon(); bdAddPostModalRender();
+    return;
   }
   if ((b = t.closest('[data-bdcard-shot]'))) {
     if (!DB) return;
@@ -4257,6 +4331,7 @@ document.addEventListener('keydown', function (e) {
     return;
   }
   if (e.key === 'Enter' && e.target.id === 'authmail') { document.querySelector('[data-authsend]').click(); return; }
+  if (e.key === 'Escape' && BAP.open) { BAP.open = false; bdAddPostModalRender(); return; }
   if (e.key === 'Escape' && CT.inspoOpen) { CT.inspoOpen = null; inspoModalRender(); return; }
   if (e.key === 'Escape' && CT.open) { CT.open = null; drawerRender(); return; }
   if (e.key === 'Escape' && CT.dayModal) { noteAdd(); CT.dayModal = false; dayModalRender(); return; }
@@ -4264,6 +4339,7 @@ document.addEventListener('keydown', function (e) {
 });
 document.addEventListener('input', function (e) {
   var id = e.target.id || '';
+  if (e.target.id === 'bap-q') { BAP.q = e.target.value; bdAddPostModalRender(); var bq = document.getElementById('bap-q'); if (bq) { bq.focus(); bq.setSelectionRange(bq.value.length, bq.value.length); } return; }
   if (e.target.id === 'inspo-q') { CT.inspoQ = e.target.value; show(); var iq = document.getElementById('inspo-q'); if (iq) { iq.focus(); iq.setSelectionRange(iq.value.length, iq.value.length); } return; }
   if (id === 'cq-fl') { CT.fl.q = e.target.value; var g = document.getElementById('ideagrid'); if (g) g.innerHTML = ideaCards(); }
   if (id === 'cq-fw') { CT.fw.q = e.target.value; graphRefresh(); }
