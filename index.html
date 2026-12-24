@@ -1710,7 +1710,7 @@ var CT = {
 };
 var MS = { open: {}, micro: {}, loc: {}, sig: '' };
 // ---------- favorites and tags ----------
-var FIELDS_T = ['themes', 'micro', 'location', 'text', 'museStatus', 'likeNote', 'slides', 'slideNotes', 'slideTags', 'priority', 'athletics', 'athThemes', 'athMicro', 'athLocation'];
+var FIELDS_T = ['themes', 'micro', 'location', 'text', 'museStatus', 'likeNote', 'slides', 'slideNotes', 'slideTags', 'priority', 'athletics', 'athThemes', 'athMicro', 'athLocation', 'brandHelp'];
 var IDEA_ORIG = {};
 function deepClone(x) { return JSON.parse(JSON.stringify(x)); }
 IDEAS.forEach(function (i) {
@@ -1721,6 +1721,7 @@ IDEAS.forEach(function (i) {
   i.slideTags = (i.slideTags && typeof i.slideTags === 'object') ? deepClone(i.slideTags) : {};
   i.priority = i.priority || 'normal';
   i.athletics = !!i.athletics;
+  i.brandHelp = !!i.brandHelp;
   i.athThemes = Array.isArray(i.athThemes) ? i.athThemes.slice() : [];
   i.athMicro = Array.isArray(i.athMicro) ? i.athMicro.slice() : [];
   i.athLocation = Array.isArray(i.athLocation) ? i.athLocation.slice() : [];
@@ -1728,13 +1729,14 @@ IDEAS.forEach(function (i) {
     themes: i.themes.slice(), micro: i.micro.slice(), location: i.location.slice(), text: i.text || '',
     museStatus: i.museStatus, likeNote: i.likeNote, slides: i.slides.slice(),
     slideNotes: Object.assign({}, i.slideNotes), slideTags: deepClone(i.slideTags),
-    priority: i.priority, athletics: i.athletics,
+    priority: i.priority, athletics: i.athletics, brandHelp: i.brandHelp,
     athThemes: i.athThemes.slice(), athMicro: i.athMicro.slice(), athLocation: i.athLocation.slice()
   };
 });
 function isMuseApproved(i) { return i.source !== 'muse' || i.museStatus === 'approved'; }
-function readyIdeas() { return IDEAS.filter(function (i) { return isMuseApproved(i) && (i.priority || 'normal') === 'normal'; }); }
-function allApprovedIdeas() { return IDEAS.filter(isMuseApproved); }
+function readyIdeas() { return IDEAS.filter(function (i) { return isMuseApproved(i) && (i.priority || 'normal') === 'normal' && !i.brandHelp; }); }
+function allApprovedIdeas() { return IDEAS.filter(function (i) { return isMuseApproved(i) && !i.brandHelp; }); }
+function brandHelpIdeas() { return IDEAS.filter(function (i) { return !!i.brandHelp; }); }
 function laterIdeas() { return IDEAS.filter(function (i) { return isMuseApproved(i) && i.priority === 'later'; }); }
 function removedIdeas() { return IDEAS.filter(function (i) { return isMuseApproved(i) && i.priority === 'removed'; }); }
 function athleticsIdeas() { return IDEAS.filter(function (i) { return !!i.athletics && i.priority !== 'removed'; }); }
@@ -2833,6 +2835,7 @@ function museTagsHtml(i) {
   var actions = '<div class="mactions">' +
     '<button class="pill mbadge-ok" data-mstatset="approved" data-mid="' + esc(i.id) + '" aria-pressed="' + (st === 'approved') + '">' + (st === 'approved' ? '✓ In Gallery · Undo' : '✓ Good to go') + '</button>' +
     '<button class="pill" data-athsave="' + esc(i.id) + '" aria-pressed="' + (!!i.athletics) + '">' + (i.athletics ? '✓ STAATUS Athletics' : '+ STAATUS Athletics') + '</button>' +
+    '<button class="pill" data-bhsave="' + esc(i.id) + '" aria-pressed="' + (!!i.brandHelp) + '">' + (i.brandHelp ? '✓ Brand Help' : '→ Brand Help') + '</button>' +
     '<button class="pill" data-mstatset="skipped" data-mid="' + esc(i.id) + '" aria-pressed="' + (st === 'skipped') + '">' + (st === 'skipped' ? 'Deleted · Undo' : 'Delete') + '</button>' +
     '<button class="pill" data-mexp="open" data-mid="' + esc(i.id) + '" aria-expanded="' + editing + '">' + (editing ? 'Hide tags ▴' : 'Edit tags ▾') + '</button>' +
   '</div>';
@@ -3202,7 +3205,7 @@ function inspoModalRender() {
             '<select id="inspo-shootday" aria-label="Choose shoot day">' + dayOpts + '</select>' +
             '<button class="btn" data-inspoaddpick="1"' + (DB ? '' : ' disabled') + '>+ Add to Shoot</button>' +
           '</div>' +
-          '<div><a class="btn" href="' + esc(o.url) + '" target="_blank" rel="noopener">Open on Instagram ↗</a></div>' +
+          '<div><a class="btn" href="' + esc(o.url) + '" target="_blank" rel="noopener">Open on Instagram ↗</a> <button class="btn" data-inspobh="1"' + (DB ? '' : ' disabled') + '>→ Brand Help</button></div>' +
         '</div>' +
       '</div></div>';
   igProcess();
@@ -3250,11 +3253,42 @@ function accountsView() {
     '<div class="iggrid">' + cards + '</div>',
     { live: true, tagText: 'Full account', note: 'All ' + all.length + ' posts pulled via Meta API from @' + (acct.username || cur) + '. Hover for stats, click to open on IG, or tap + Shoot to send an idea to Conor’s Shoot Pipeline.' });
 }
+function brandHelpView() {
+  var list = brandHelpIdeas();
+  var extra = itemsOf('brand-help-ref');
+  var total = list.length + extra.length;
+  var exportBtn = total ? '<button class="btn" data-bhexport="1">Copy list (JSON)</button>' : '';
+  var cards = list.map(function (i) {
+    var u = (i.refs && i.refs[0]) ? safeUrl(i.refs[0]) : '';
+    var thumb = thumbForUrl(u);
+    return '<div class="athcard">' +
+      (thumb ? '<img src="' + thumb + '" alt="' + esc(i.name) + '" style="width:100%;aspect-ratio:4/3;object-fit:cover;border:1px solid var(--soft)" loading="lazy">' : '') +
+      '<div class="athcard-head"><b data-cidea="' + esc(i.id) + '">' + esc(i.name) + '</b></div>' +
+      (i.text ? '<span class="note" style="margin:0">' + esc(i.text.slice(0, 140)) + (i.text.length > 140 ? '…' : '') + '</span>' : '') +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto">' +
+        (u ? '<button class="pill" data-bhpreview="' + esc(u) + '" data-bhtitle="' + esc(i.name) + '">Preview</button><a class="pill" href="' + esc(u) + '" target="_blank" rel="noopener">Open IG ↗</a>' : '') +
+        '<button class="pill" data-bhsave="' + esc(i.id) + '">← Back to Content</button>' +
+      '</div></div>';
+  }).concat(extra.map(function (x) {
+    var u = safeUrl(x.url);
+    var thumb = thumbForUrl(u);
+    return '<div class="athcard">' +
+      (thumb ? '<img src="' + thumb + '" alt="' + esc(x.name) + '" style="width:100%;aspect-ratio:4/3;object-fit:cover;border:1px solid var(--soft)" loading="lazy">' : '') +
+      '<div class="athcard-head"><b>' + esc(x.name || 'Saved video') + '</b></div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto">' +
+        (u ? '<button class="pill" data-bhpreview="' + esc(u) + '" data-bhtitle="' + esc(x.name || '') + '">Preview</button><a class="pill" href="' + esc(u) + '" target="_blank" rel="noopener">Open IG ↗</a>' : '') +
+        (DB ? '<button class="pill" data-bhdelref="' + esc(x.id) + '">Remove</button>' : '') +
+      '</div></div>';
+  })).join('');
+  var body = (exportBtn ? '<div style="margin-bottom:12px">' + exportBtn + '</div>' : '') +
+    (total ? '<div class="athcards">' + cards + '</div>' : '<p class="note" style="margin:0">Nothing here yet. Click <b>→ Brand Help</b> on any Muse card, Gallery idea drawer, or Accounts post to pull it out of the content site and collect it here for its own website.</p>');
+  return mod('Brand Help staging · ' + total, body, { live: true, tagText: 'Export later', note: 'Videos removed from the main content feeds so you can move them onto their own website (or an existing one like STAATUS HQ).' });
+}
 function contentPanel() {
-  var tabs = [['plan', 'Plan'], ['shoot', 'Shoot'], ['gallery', 'Gallery'], ['ideas', 'Ideas'], ['tags', 'Tags'], ['muse', 'Muse'], ['posted', 'Posted'], ['accounts', 'Accounts'], ['youtube', 'YouTube'], ['fc', 'STAATUS Athletics']];
+  var tabs = [['plan', 'Plan'], ['shoot', 'Shoot'], ['gallery', 'Gallery'], ['ideas', 'Ideas'], ['tags', 'Tags'], ['muse', 'Muse'], ['posted', 'Posted'], ['accounts', 'Accounts'], ['youtube', 'YouTube'], ['fc', 'STAATUS Athletics'], ['brandhelp', 'Brand Help']];
   var seg = '<div class="seg">' + tabs.map(function (t) { return '<button data-cview="' + t[0] + '" aria-pressed="' + (CT.view === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>';
   var note = DB ? '' : '<p class="note">' + esc(CONN) + ' Planning is read only until the database connects.</p>';
-  var v = CT.view === 'shoot' ? shootView() : CT.view === 'gallery' ? galleryView() : CT.view === 'ideas' ? ideasView() : CT.view === 'tags' ? tagsView() : CT.view === 'muse' ? museView() : CT.view === 'posted' ? postedView() : CT.view === 'accounts' ? accountsView() : CT.view === 'youtube' ? youtubeView() : CT.view === 'fc' ? athleticsView() : planView();
+  var v = CT.view === 'shoot' ? shootView() : CT.view === 'gallery' ? galleryView() : CT.view === 'ideas' ? ideasView() : CT.view === 'tags' ? tagsView() : CT.view === 'muse' ? museView() : CT.view === 'posted' ? postedView() : CT.view === 'accounts' ? accountsView() : CT.view === 'youtube' ? youtubeView() : CT.view === 'fc' ? athleticsView() : CT.view === 'brandhelp' ? brandHelpView() : planView();
   var stack = CT.view !== 'gallery' && CT.view !== 'ideas' && CT.view !== 'tags' && CT.view !== 'muse';
   return '<div style="grid-column: span 12;min-width:0">' + seg + note + '<div' + (stack ? ' class="cstack"' : '') + '>' + v + '</div></div>';
 }
@@ -3739,7 +3773,7 @@ function tagPanel(i) {
 }
 function tagSave(i, field, value) {
   if (Array.isArray(value)) value = value.map(function (v) { return String(v).replace(/[\[\]"|\n\r]/g, '').trim(); }).filter(function (v, at, all) { return v && all.indexOf(v) === at; });
-  var storeOnly = { likeNote: 1, museStatus: 1, slides: 1, slideNotes: 1, slideTags: 1, priority: 1, athletics: 1, athThemes: 1, athMicro: 1, athLocation: 1 };
+  var storeOnly = { likeNote: 1, museStatus: 1, slides: 1, slideNotes: 1, slideTags: 1, priority: 1, athletics: 1, athThemes: 1, athMicro: 1, athLocation: 1, brandHelp: 1 };
   if (!window.__TAGGER || i.source === 'muse' || storeOnly[field]) { tagStore(i, field, value); return; }
   CT.tmsg = 'Saving…'; var m = document.getElementById('tmsg'); if (m) m.textContent = CT.tmsg;
   return fetch('/api/tag', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: i.path, field: field, value: value }) })
@@ -3842,6 +3876,7 @@ function drawerSideHtml(i) {
   var code = videoCode(i.refs[Math.min(CT.ref, i.refs.length - 1)]);
   var fav = code ? '<div class="btnrow"><button class="btn favbtn" data-fav="' + code + '" data-favidea="' + i.id + '" aria-pressed="' + isFav(code) + '">' + (isFav(code) ? '♥ Favorited' : '♡ Favorite this video') + '</button></div>' : '';
   var athBtn = '<div class="btnrow"><button class="btn" data-athsave="' + esc(i.id) + '" aria-pressed="' + (!!i.athletics) + '">' + (i.athletics ? '✓ Saved in STAATUS Athletics' : 'Save under STAATUS Athletics') + '</button></div>';
+  var bhBtn = '<div class="btnrow"><button class="btn" data-bhsave="' + esc(i.id) + '" aria-pressed="' + (!!i.brandHelp) + '">' + (i.brandHelp ? '← Move back from Brand Help' : 'Move to Brand Help') + '</button></div>';
   var existingPP = pipelinePosts().filter(function (p) { return p.ideaId === i.id; })[0];
   var shootDayOpts = '<option value="">Ideas backlog (no shoot day)</option>' +
     shootDaysList().map(function (d) {
@@ -3860,7 +3895,7 @@ function drawerSideHtml(i) {
       ? '<button class="btn" data-prio="normal" data-pid="' + esc(i.id) + '">Restore idea</button>'
       : '<button class="btn" data-prio="removed" data-pid="' + esc(i.id) + '">Remove</button>') +
     '</div>';
-  return plan + fav + athBtn + shootBtn + prioBtns +
+  return plan + fav + athBtn + bhBtn + shootBtn + prioBtns +
     '<div class="btnrow"><button class="btn" data-mbboard="' + i.id + '">Open moodboard →</button></div>' +
     (other ? '<p class="note">' + other + '</p>' : '') +
     '<p class="note">' + (i.source === 'muse' ? 'Muse upload (' + esc(who || 'Shared') + '): ' : 'Vault note: ') + esc(i.path) + '</p>';
@@ -4121,6 +4156,40 @@ document.addEventListener('click', function (e) {
     }
     return;
   }
+  if ((b = t.closest('[data-bhsave]'))) {
+    var bhi = IDEA_BY[b.getAttribute('data-bhsave')];
+    if (bhi) {
+      var nextBh = !bhi.brandHelp;
+      tagSave(bhi, 'brandHelp', nextBh);
+      if (nextBh && CT.open === bhi.id) { CT.open = null; }
+      drawerRender();
+      show();
+    }
+    return;
+  }
+  if ((b = t.closest('[data-bhpreview]'))) {
+    CT.inspoOpen = { url: b.getAttribute('data-bhpreview'), title: b.getAttribute('data-bhtitle') || 'Brand Help video', date: '', kindLabel: '', likes: 0, comments: 0, caption: '' };
+    inspoModalRender();
+    return;
+  }
+  if ((b = t.closest('[data-bhdelref]'))) {
+    if (DB) del('items', b.getAttribute('data-bhdelref'));
+    show(); return;
+  }
+  if ((b = t.closest('[data-bhexport]'))) {
+    var exp = brandHelpIdeas().map(function (i) {
+      return { name: i.name, url: (i.refs && i.refs[0]) || '', account: i.account || '', text: i.text || '', source: i.source || '' };
+    }).concat(itemsOf('brand-help-ref').map(function (x) {
+      return { name: x.name || '', url: x.url || '', account: x.account || '', text: x.notes || '', source: 'account' };
+    }));
+    var json = JSON.stringify(exp, null, 2);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(json).then(function () { b.textContent = '✓ Copied ' + exp.length + ' items'; setTimeout(function () { b.textContent = 'Copy list (JSON)'; }, 2500); });
+    } else {
+      prompt('Copy Brand Help JSON:', json);
+    }
+    return;
+  }
   if ((b = t.closest('[data-athsave]'))) {
     var ai3 = IDEA_BY[b.getAttribute('data-athsave')];
     if (ai3) {
@@ -4346,6 +4415,12 @@ document.addEventListener('click', function (e) {
       CT.inspoOpen = { url: 'https://www.instagram.com/' + (ip[6] || 'p') + '/' + ip[0] + '/', title: ip[2], date: ip[1], kindLabel: ip[3], likes: ip[4], comments: ip[5], caption: ip[7] || '' };
       inspoModalRender();
     }
+    return;
+  }
+  if ((b = t.closest('[data-inspobh]'))) {
+    if (!DB || !CT.inspoOpen) return;
+    add('items', { kind: 'brand-help-ref', name: CT.inspoOpen.title || 'Instagram video', url: CT.inspoOpen.url || '', account: CT.inspoAcct || '', notes: (CT.inspoOpen.caption || '').slice(0, 400) });
+    b.textContent = '✓ Saved to Brand Help';
     return;
   }
   if ((b = t.closest('[data-inspoclose]'))) { CT.inspoOpen = null; inspoModalRender(); return; }
