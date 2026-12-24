@@ -3903,7 +3903,7 @@ function bdAddPostModalRender() {
       '<div class="baplist">' + (rowsHtml || '<p class="note">No matching ideas.</p>') + '</div>' +
     '</div>';
 }
-var PP_OPEN = { id: null, pics: [], loading: false, msg: '', loadedFor: '' };
+var PP_OPEN = { id: null, pics: [], loading: false, msg: '', loadedFor: '', dayMenu: false };
 function ppRefsOf(p) {
   var out = [];
   if (p && p.ref) out.push({ url: p.ref, label: '' });
@@ -3987,6 +3987,20 @@ function ppModalRender() {
       '<button class="pp-imgdel" data-ppimgdel="' + esc(pic.path) + '" title="Remove image">×</button></div>';
   }).join('') + '</div>' : (PP_OPEN.loading ? '<p class="note">Loading images…</p>' : '');
 
+  var curDay = p.shootDayId ? days.filter(function (d) { return d.id === p.shootDayId; })[0] : null;
+  var dayMenuHtml = PP_OPEN.dayMenu ? '<div style="margin-top:10px;padding:10px 12px;border:1px solid var(--line);background:var(--soft);display:flex;flex-direction:column;gap:8px">' +
+    '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">' +
+      '<button class="pill" data-ppmsetday="" aria-pressed="' + (!p.shootDayId) + '"' + off + '>Ungrouped</button>' +
+      days.map(function (d) {
+        return '<button class="pill" data-ppmsetday="' + esc(d.id) + '" aria-pressed="' + (p.shootDayId === d.id) + '"' + off + '>' + esc(d.name + (d.date ? ' · ' + d.date : '')) + '</button>';
+      }).join('') +
+    '</div>' +
+    '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;border-top:1px solid var(--line);padding-top:8px">' +
+      '<input type="text" id="ppm-newday" placeholder="New shoot day name…" style="flex:1 1 180px;padding:5px 8px;font-size:13px;background:var(--bg)"' + off + '>' +
+      '<input type="date" id="ppm-newdaydate" style="padding:5px 8px;font-size:13px;background:var(--bg)"' + off + '>' +
+      '<button class="btn" data-ppmaddday="1"' + off + '>+ Add new shoot day</button>' +
+    '</div></div>' : '';
+
   el.className = 'on';
   el.innerHTML = '<div class="veil" data-ppclose="1"></div>' +
     '<div class="sheet" role="dialog" aria-modal="true">' +
@@ -3994,8 +4008,10 @@ function ppModalRender() {
       '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-right:40px">' +
         '<span class="tag">' + (p.shot ? '✓ Shot' : 'Post idea') + '</span>' +
         '<button class="pill" data-ppshot="' + esc(p.id) + '"' + off + '>' + (p.shot ? 'Undo shot' : 'Mark shot') + '</button>' +
+        '<button class="pill" data-ppmdaytog="1" aria-expanded="' + (!!PP_OPEN.dayMenu) + '"' + off + '>' + (curDay ? 'Shoot day: ' + esc(curDay.name) + ' ▾' : 'Add to shoot day ▾') + '</button>' +
         '<button class="pill" data-mbboard="pp-' + esc(p.id) + '">Open canvas →</button>' +
       '</div>' +
+      dayMenuHtml +
       '<div class="pp-fields">' +
         '<label style="grid-column:span 2">Idea name<input type="text" id="ppm-name" value="' + esc(p.name || '') + '"' + off + '></label>' +
         '<label>Shoot day<select id="ppm-day"' + off + '>' + dayOpts + '</select></label>' +
@@ -4218,12 +4234,33 @@ document.addEventListener('click', function (e) {
   }
   if ((b = t.closest('[data-ppopen]'))) {
     PP_OPEN.id = b.getAttribute('data-ppopen');
-    PP_OPEN.pics = []; PP_OPEN.loadedFor = ''; PP_OPEN.msg = '';
+    PP_OPEN.pics = []; PP_OPEN.loadedFor = ''; PP_OPEN.msg = ''; PP_OPEN.dayMenu = false;
     ppModalRender();
     ppLoadPics(PP_OPEN.id);
     return;
   }
-  if ((b = t.closest('[data-ppclose]'))) { PP_OPEN.id = null; ppModalRender(); return; }
+  if ((b = t.closest('[data-ppmdaytog]'))) { PP_OPEN.dayMenu = !PP_OPEN.dayMenu; ppModalRender(); return; }
+  if ((b = t.closest('[data-ppmsetday]'))) {
+    if (!DB || !PP_OPEN.id) return;
+    put('items', PP_OPEN.id, { shootDayId: b.getAttribute('data-ppmsetday') || '' });
+    PP_OPEN.dayMenu = false;
+    ppModalRender(); show();
+    return;
+  }
+  if ((b = t.closest('[data-ppmaddday]'))) {
+    if (!DB || !PP_OPEN.id) return;
+    var ndn = ((document.getElementById('ppm-newday') || {}).value || '').trim();
+    if (!ndn) return;
+    var ndd = ((document.getElementById('ppm-newdaydate') || {}).value || '').trim();
+    var ndid = 'sd-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+    put('items', ndid, { kind: 'shoot-day', name: ndn, date: ndd, notes: '' });
+    put('items', PP_OPEN.id, { shootDayId: ndid });
+    PP_OPEN.dayMenu = false;
+    if (document.activeElement) document.activeElement.blur();
+    ppModalRender(); show();
+    return;
+  }
+  if ((b = t.closest('[data-ppclose]'))) { PP_OPEN.id = null; PP_OPEN.dayMenu = false; ppModalRender(); return; }
   if ((b = t.closest('[data-ppmsave]'))) {
     if (!DB || !PP_OPEN.id) return;
     put('items', PP_OPEN.id, {
@@ -4614,6 +4651,7 @@ document.addEventListener('keydown', function (e) {
     if (ab3) ab3.click();
     return;
   }
+  if (e.key === 'Enter' && (e.target.id === 'ppm-newday' || e.target.id === 'ppm-newdaydate')) { var pdb = document.querySelector('[data-ppmaddday]'); if (pdb) pdb.click(); return; }
   if (e.key === 'Enter' && (e.target.id === 'pp-name' || e.target.id === 'pp-notes' || e.target.id === 'pp-loc' || e.target.id === 'pp-people' || e.target.id === 'pp-pieces' || e.target.id === 'pp-ref')) { var ppb = document.querySelector('[data-ppadd]'); if (ppb) ppb.click(); return; }
   if (e.key === 'Enter' && (e.target.id === 'sd-name' || e.target.id === 'sd-notes')) { var sdb = document.querySelector('[data-sdadd]'); if (sdb) sdb.click(); return; }
   if (e.key === 'Enter' && (e.target.id === 'yt-url' || e.target.id === 'yt-title' || e.target.id === 'yt-note')) { var ytb = document.querySelector('[data-ytadd]'); if (ytb) ytb.click(); return; }
