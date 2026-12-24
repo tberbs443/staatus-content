@@ -407,6 +407,17 @@ body.boarding{overflow:hidden}
 #boardpage .bworld{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
 #boardpage .bitem{position:absolute;cursor:move;background:rgba(255,255,255,.08);min-height:20px;box-shadow:0 6px 22px rgba(0,0,0,.3)}
 #boardpage .bitem img{display:block;width:100%;height:auto;pointer-events:none}
+#boardpage .bitem.bcard{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:10px;overflow:hidden;box-shadow:0 8px 26px rgba(0,0,0,.38);display:flex;flex-direction:column}
+#boardpage .bcard-img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:var(--soft)}
+#boardpage .bcard-noimg{aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;padding:12px;text-align:center;font-family:var(--font-mono);font-size:12px;color:var(--mute);background:var(--soft)}
+#boardpage .bcard-body{padding:9px 11px 10px;display:flex;flex-direction:column;gap:5px;pointer-events:auto}
+#boardpage .bcard-title{font-size:13.5px;font-weight:700;line-height:1.25}
+#boardpage .bcard-tags{display:flex;flex-wrap:wrap;gap:4px}
+#boardpage .bcard-tags span{font-size:10px;font-family:var(--font-mono);background:var(--soft);padding:1px 5px}
+#boardpage .bcard-btns{display:flex;flex-wrap:wrap;gap:5px;margin-top:3px}
+#boardpage .bcard-btns .pill{font-size:10.5px;padding:2px 8px;min-height:22px;cursor:pointer}
+.mb-lane-open{background:none;border:0;padding:0;margin:0;text-align:left;cursor:pointer;color:inherit}
+.mb-lane-open:hover b{text-decoration:underline}
 #boardpage .bitem.sel{outline:calc(2px / var(--bk,1)) solid #fff}
 #boardpage .bh{display:none;position:absolute;width:calc(14px / var(--bk,1));height:calc(14px / var(--bk,1));background:#fff;border:calc(1px / var(--bk,1)) solid #1f2937;border-radius:50%}
 #boardpage .bh::after{content:"";position:absolute;inset:calc(-9px / var(--bk,1))}
@@ -1716,10 +1727,27 @@ function mbFolders(i) {
   out.push(i.id);
   return out;
 }
-// a board belongs to an idea, or to a placeholder on a day ("note-" + its id)
+// a board belongs to an idea, a placeholder on a day ("note-" + its id), or a shoot lane ("shoot-backlog" / "shoot-shot" / "shoot-<dayId>")
+function shootLaneKey(laneId) { return 'shoot-' + laneId; }
+function shootLanePosts(laneId) {
+  var posts = pipelinePosts();
+  var days = shootDaysList(), dayBy = {};
+  days.forEach(function (d) { dayBy[d.id] = d; });
+  if (laneId === 'backlog') return posts.filter(function (p) { return !p.shot && !p.scheduledDate && (!p.shootDayId || !dayBy[p.shootDayId]); });
+  if (laneId === 'shot') return posts.filter(function (p) { return !!p.shot && !p.scheduledDate; }).sort(function (a, b) { return (+a.effort || 2) - (+b.effort || 2); });
+  return posts.filter(function (p) { return p.shootDayId === laneId && !p.shot && !p.scheduledDate; });
+}
 function bdAbout(key) {
   var i = IDEA_BY[key];
   if (i) return { label: 'Moodboard', name: i.name, folders: mbFolders(i) };
+  var sm = /^shoot-([\w-]+)$/.exec(key || '');
+  if (sm) {
+    var lid = sm[1];
+    if (lid === 'backlog') return { label: 'Shoot Moodboard', name: 'Ideas (No Date)', folders: ['sh-backlog'], shootLane: 'backlog' };
+    if (lid === 'shot') return { label: 'Shoot Moodboard', name: 'Shot → Ready', folders: ['sh-shot'], shootLane: 'shot' };
+    var sd = shootDaysList().filter(function (d) { return d.id === lid; })[0];
+    return { label: 'Shoot Moodboard', name: sd ? sd.name : 'Shoot Day', folders: ['sh-' + lid], shootLane: lid };
+  }
   var m = /^note-([\w-]+)$/.exec(key || ''); if (!m) return null;
   var n = dayNotes().filter(function (x) { return x.id === m[1]; })[0];
   return { label: n ? 'Moodboard · ' + niceLong(n.day) : 'Moodboard', name: n ? n.text : 'Placeholder', folders: ['n-' + m[1]] };
@@ -1733,13 +1761,17 @@ function mbWords(e) {
   if (/row-level|not authorized|unauthorized|policy/i.test(m)) return 'This sign-in is not allowed to save pictures.';
   return m;
 }
-// where a picture sits is saved as its own small record, so moving one never overwrites another
-function bdLayoutId(path) { return 'bp-' + path.split('/').pop().replace(/\.\w+$/, ''); }
-function bdSaved(path) { var id = bdLayoutId(path); return (STATE.items || []).filter(function (x) { return x.id === id && x.kind === 'board-pic'; })[0]; }
+// where a picture or shoot idea card sits is saved as its own small record
+function bdLayoutId(path) {
+  if (String(path).indexOf('scard:') === 0) return 'scp-' + String(path).slice(6);
+  return 'bp-' + path.split('/').pop().replace(/\.\w+$/, '');
+}
+function bdSaved(path) { var id = bdLayoutId(path); return (STATE.items || []).filter(function (x) { return x.id === id && (x.kind === 'board-pic' || x.kind === 'shoot-card-pos'); })[0]; }
 function bdSave(p) {
   if (!DB) return;
   var id = bdLayoutId(p.path), r = Math.round;
-  dbWrite(function () { return DB.collection('items').doc(id).set({ kind: 'board-pic', path: p.path, x: r(p.x), y: r(p.y), w: r(p.w), z: p.z, updatedAt: nowIso() }); });
+  var kind = p.isCard ? 'shoot-card-pos' : 'board-pic';
+  dbWrite(function () { return DB.collection('items').doc(id).set({ kind: kind, path: p.path, x: r(p.x), y: r(p.y), w: r(p.w), z: p.z, updatedAt: nowIso() }); });
 }
 // a picture nobody has placed yet gets a fixed spot in a loose grid
 function bdSpot(n) { return { x: (n % 4) * 350, y: Math.floor(n / 4) * 440, w: 320, z: n }; }
@@ -1787,7 +1819,19 @@ function bdBuild(id) {
 // get the newest layout first, then the pictures; nothing can be moved until both are in
 function bdLoad() {
   var id = BD.id, run = BD.run;
-  if (!id || BD.loading || !mbSigned()) { bdChrome(); return; }
+  if (!id || BD.loading) { bdChrome(); return; }
+  var about = bdAbout(id);
+  // For Shoot Lane boards, always populate idea cards immediately even if signed out / before pics load
+  if (about && about.shootLane) {
+    BD.items = BD.items.filter(function (p) { return !p.isCard; });
+    shootLanePosts(about.shootLane).forEach(function (pp, idx) {
+      var cp = 'scard:' + pp.id;
+      var base = bdSaved(cp) || bdSpot(idx);
+      BD.items.push({ path: cp, isCard: true, postId: pp.id, post: pp, x: base.x, y: base.y, w: base.w || 280, z: base.z != null ? base.z : idx });
+    });
+    bdSync(); bdFitSoon();
+  }
+  if (!mbSigned()) { bdChrome(); return; }
   BD.loading = true; bdChrome();
   var started = Date.now();
   STORE.refresh().then(function () {
@@ -1801,24 +1845,72 @@ function bdLoad() {
       if (run !== BD.run) return;
       // anything uploaded while this list was on its way stays on the board
       var added = BD.items.filter(function (p) { return p.added >= started && paths.indexOf(p.path) < 0; });
-      BD.items = paths.map(function (path, n) {
-        var p = had[path] || Object.assign({ path: path }, bdSpot(n));
+      var cards = BD.items.filter(function (p) { return p.isCard; });
+      var pics = paths.map(function (path, n) {
+        var p = had[path] || Object.assign({ path: path }, bdSpot(n + cards.length));
         if (links[path]) { p.url = links[path]; p.signed = Date.now(); }
         return p;
-      }).filter(function (p) { return p.url && !BD.gone[p.path]; }).concat(added);
+      }).filter(function (p) { return p.url && !BD.gone[p.path]; });
+      BD.items = cards.concat(pics, added);
       BD.loading = false; BD.loaded = true; BD.loadedAt = Date.now(); BD.msg = '';
       bdSync(); bdFitSoon();
     });
   }).catch(function (e) { if (run !== BD.run) return; BD.loading = false; BD.msg = mbWords(e); bdChrome(); });
 }
-// copies saved positions (mine or Conor's) onto the pictures on screen
+// copies saved positions (mine or Conor's) onto the pictures & idea cards on screen
 function bdSync() {
   if (!BD.id) return;
+  var about = bdAbout(BD.id);
+  if (about && about.shootLane) {
+    var livePosts = shootLanePosts(about.shootLane), liveIds = {};
+    livePosts.forEach(function (pp, idx) {
+      var cp = 'scard:' + pp.id;
+      liveIds[cp] = 1;
+      var cur = BD.items.filter(function (x) { return x.path === cp; })[0];
+      if (!cur) {
+        var base = bdSaved(cp) || bdSpot(idx);
+        BD.items.push({ path: cp, isCard: true, postId: pp.id, post: pp, x: base.x, y: base.y, w: base.w || 280, z: base.z != null ? base.z : idx });
+      } else {
+        cur.post = pp;
+      }
+    });
+    BD.items = BD.items.filter(function (x) { return !x.isCard || liveIds[x.path]; });
+  }
   var seen = {};
   BD.items.forEach(function (p) {
     if (!(BD.act && BD.act.item === p)) { var s = bdSaved(p.path); if (s) { p.x = s.x; p.y = s.y; p.w = s.w; p.z = s.z; } }
     seen[p.path] = 1;
     var n = BD.nodes[p.path];
+    if (p.isCard) {
+      var pp = p.post || {};
+      var thumb = thumbForUrl(pp.ref);
+      var eff = String(pp.effort || '2');
+      var refUrl = safeUrl(pp.ref);
+      var tags = (pp.people ? '<span>Who: ' + esc(pp.people) + '</span>' : '') +
+        (pp.pieces ? '<span>Pieces: ' + esc(pp.pieces) + '</span>' : '') +
+        (pp.location ? '<span>@' + esc(pp.location) + '</span>' : '') +
+        '<span>' + esc(EFFORT_LABELS[eff] || 'Medium') + '</span>';
+      var cardHtml = (thumb ? '<img class="bcard-img" src="' + thumb + '" alt="' + esc(pp.name) + '" draggable="false">' : '<div class="bcard-noimg">' + esc(pp.location || 'Idea card') + '</div>') +
+        '<div class="bcard-body"><div class="bcard-title">' + esc(pp.name) + '</div>' +
+        '<div class="bcard-tags">' + tags + '</div>' +
+        '<div class="bcard-btns">' +
+          '<button class="pill" data-bdcard-shot="' + esc(pp.id) + '">' + (pp.shot ? '✓ Finished' : 'Finish / Shot') + '</button>' +
+          (refUrl ? '<button class="pill" data-pppreview="' + esc(pp.id) + '">Preview</button>' : '') +
+        '</div></div>' +
+        ['nw', 'ne', 'sw', 'se'].map(function (c) { return '<i class="bh ' + c + '" data-corner="' + c + '"></i>'; }).join('');
+      if (!n) {
+        n = BD.nodes[p.path] = document.createElement('div');
+        n.className = 'bitem bcard';
+        n.setAttribute('data-path', p.path);
+        BD.world.appendChild(n);
+      }
+      if (n.getAttribute('data-sig') !== JSON.stringify([pp.name, pp.shot, pp.effort, pp.people, pp.pieces, pp.location, !!thumb])) {
+        n.innerHTML = cardHtml;
+        n.setAttribute('data-sig', JSON.stringify([pp.name, pp.shot, pp.effort, pp.people, pp.pieces, pp.location, !!thumb]));
+      }
+      bdPlace(p);
+      return;
+    }
     if (!n) {
       n = BD.nodes[p.path] = document.createElement('div'); n.className = 'bitem'; n.setAttribute('data-path', p.path);
       n.innerHTML = '<img alt="Moodboard picture" draggable="false">' + ['nw', 'ne', 'sw', 'se'].map(function (c) { return '<i class="bh ' + c + '" data-corner="' + c + '"></i>'; }).join('');
@@ -1869,7 +1961,9 @@ function bdChrome() {
   BD.el.querySelector('.btitle span').textContent = about.label; BD.el.querySelector('.btitle h2').textContent = about.name;
   var signed = mbSigned(), empty = BD.el.querySelector('.bempty'), bar = BD.el.querySelector('.bbar');
   var wrong = !signed && window.STORE && STORE.status().signedIn;
-  empty.innerHTML = !signed ? '<p>' + (wrong ? 'This email is not on the list of people who can see the pictures.' : 'Sign in to see and add pictures.') + '</p><button class="btn" data-bd="signin">' + (wrong ? 'Go back' : 'Go to sign in') + '</button>'
+  var hasCards = BD.items.some(function (x) { return x.isCard; });
+  empty.innerHTML = hasCards ? ''
+    : !signed ? '<p>' + (wrong ? 'This email is not on the list of people who can see the pictures.' : 'Sign in to see and add pictures.') + '</p><button class="btn" data-bd="signin">' + (wrong ? 'Go back' : 'Go to sign in') + '</button>'
     : !BD.loaded ? (BD.loading ? '<p>Loading pictures…</p>' : '<button class="btn" data-bd="retry">Try again</button>')
     : !BD.items.length && !BD.busy ? '<p>Drop pictures here, paste one, or press + Add pictures.</p>' : '';
   BD.el.querySelector('[data-bd="add"]').disabled = !signed || !BD.loaded || !!BD.busy;
@@ -1974,7 +2068,7 @@ function bdEvents(st) {
     BD.act = { mode: 'pinch', d: Math.hypot(p.x - q.x, p.y - q.y) || 1, mx: (p.x + q.x) / 2, my: (p.y + q.y) / 2 };
   };
   st.addEventListener('pointerdown', function (e) {
-    if (e.button > 1 || e.target.closest('.bbar, .bempty')) return;
+    if (e.button > 1 || e.target.closest('.bbar, .bempty, .bcard-btns')) return;
     e.preventDefault(); st.focus({ preventScroll: true });
     BD.pointers[e.pointerId] = at(e);
     try { st.setPointerCapture(e.pointerId); } catch (err) { }
@@ -2945,7 +3039,7 @@ function shootView() {
 
   // Lane 1: Ideas Backlog (No Date)
   var backlogLane = '<section class="mb-lane" data-pplane="backlog">' +
-    '<div class="mb-lane-head"><div><b>Ideas (No Date)</b><span class="sub">' + unsched.length + ' waiting</span></div></div>' +
+    '<div class="mb-lane-head"><button type="button" class="mb-lane-open" data-mbboard="shoot-backlog"><b>Ideas (No Date) →</b><span class="sub">' + unsched.length + ' waiting · tap to open board</span></button></div>' +
     '<div class="mb-lane-body">' + (unsched.length ? unsched.map(function (p) { return mbCardHtml(p, false); }).join('') : '<div class="mb-empty">Drop ideas here or click <b>+ Add idea</b> above.</div>') + '</div></section>';
 
   // Lane 2+: Shoot Days
@@ -2958,7 +3052,7 @@ function shootView() {
       locs.map(function (w) { return '<span>@' + esc(w) + '</span>'; }).join('') +
       '</div>' : '';
     return '<section class="mb-lane" data-pplane="' + esc(d.id) + '">' +
-      '<div class="mb-lane-head"><div><b>' + esc(d.name) + '</b><span class="sub">' + (d.date ? esc(nice(d.date)) + ' · ' : '') + dp.length + ' posts' + (d.notes ? ' · ' + esc(d.notes) : '') + '</span></div>' +
+      '<div class="mb-lane-head"><button type="button" class="mb-lane-open" data-mbboard="shoot-' + esc(d.id) + '"><b>' + esc(d.name) + ' →</b><span class="sub">' + (d.date ? esc(nice(d.date)) + ' · ' : '') + dp.length + ' posts · open board</span></button>' +
       '<button class="pill" data-sddel="' + esc(d.id) + '" title="Delete shoot day"' + off + '>×</button></div>' +
       rollup +
       '<div class="mb-lane-body">' + (dp.length ? dp.map(function (p) { return mbCardHtml(p, false); }).join('') : '<div class="mb-empty">Drag cards into this shoot day.</div>') + '</div></section>';
@@ -2966,7 +3060,7 @@ function shootView() {
 
   // Final Lane: Shot & Ready (Easiest First)
   var readyLane = '<section class="mb-lane" data-pplane="shot">' +
-    '<div class="mb-lane-head"><div><b>Shot → Ready</b><span class="sub">' + shotReady.length + ' · easiest edit first</span></div></div>' +
+    '<div class="mb-lane-head"><button type="button" class="mb-lane-open" data-mbboard="shoot-shot"><b>Shot → Ready →</b><span class="sub">' + shotReady.length + ' · easiest edit first · open board</span></button></div>' +
     '<div class="mb-lane-body">' + (shotReady.length ? shotReady.map(function (p) { return mbCardHtml(p, true); }).join('') : '<div class="mb-empty">Drop cards here once filmed. They auto-sort easiest edit first.</div>') + '</div></section>';
 
   var schedHtml = scheduled.length ? '<details class="archived" style="margin-top:8px"><summary>Already scheduled on calendar · ' + scheduled.length + '</summary>' + scheduled.slice(0, 15).map(function (p) {
@@ -3825,6 +3919,13 @@ document.addEventListener('click', function (e) {
     del('items', cidD);
     CT.calId = 'main';
     show(); return;
+  }
+  if ((b = t.closest('[data-bdcard-shot]'))) {
+    if (!DB) return;
+    var bsid = b.getAttribute('data-bdcard-shot');
+    var bso = pipelinePosts().filter(function (x) { return x.id === bsid; })[0];
+    if (bso) { put('items', bsid, { shot: !bso.shot }); bdSync(); }
+    return;
   }
   if ((b = t.closest('[data-pptog]'))) { var pk = b.getAttribute('data-pptog'); CT[pk] = !CT[pk]; show(); return; }
   if ((b = t.closest('[data-pppreview]'))) {
