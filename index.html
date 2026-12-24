@@ -385,6 +385,32 @@ body .tpanel .pill{min-height:30px;padding:4px 10px;font-size:12px;line-height:1
 .sh-ready-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--line);padding:8px 10px;background:var(--bg)}
 .sh-inline-emb{margin-top:6px;border:1px solid var(--soft);background:#fff}
 .sh-inline-emb iframe{width:100%;height:420px;border:0;display:block}
+.sh-card-title-btn{background:none;border:0;padding:0;margin:0;text-align:left;cursor:pointer;color:inherit;font-weight:700;font-size:13.5px;line-height:1.25}
+.sh-card-title-btn:hover{text-decoration:underline}
+#ppmodal{position:fixed;inset:0;z-index:58;display:none}
+#ppmodal.on{display:block}
+#ppmodal .veil{position:absolute;inset:0;background:rgba(0,0,0,.58)}
+#ppmodal .sheet{position:absolute;top:2.5vh;left:50%;transform:translateX(-50%);width:min(980px,95vw);max-height:95vh;overflow-y:auto;background:var(--bg);border:1px solid var(--line);border-radius:var(--g-radius,18px);padding:22px 24px 30px}
+#ppmodal .x{position:absolute;top:14px;right:14px}
+#ppmodal .pp-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0}
+#ppmodal .pp-fields label{display:flex;flex-direction:column;gap:4px;font-family:var(--font-mono);font-size:10px;text-transform:uppercase;color:var(--mute)}
+#ppmodal .pp-fields input,#ppmodal .pp-fields select{padding:7px 9px;font-size:13.5px;background:var(--bg)}
+#ppmodal textarea.pp-notes{width:100%;min-height:110px;padding:10px 12px;font:inherit;font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);resize:vertical}
+#ppmodal .pp-sec{margin-top:18px;padding-top:14px;border-top:1px solid var(--soft)}
+#ppmodal .pp-sec h4{margin:0 0 10px;font-family:var(--font-mono);font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute)}
+#ppmodal .pp-refadd{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+#ppmodal .pp-refadd input{flex:1 1 200px;padding:7px 10px;font-size:13.5px;background:var(--bg)}
+#ppmodal .pp-refs{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;margin-bottom:14px}
+#ppmodal .pp-refcard{border:1px solid var(--line);background:var(--soft);display:flex;flex-direction:column;overflow:hidden}
+#ppmodal .pp-refcard iframe{width:100%;height:420px;border:0;background:#fff;display:block}
+#ppmodal .pp-refhead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 9px;font-size:12px}
+#ppmodal .pp-refhead a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ppmodal .pp-dropzone{border:2px dashed var(--mute);padding:18px;text-align:center;cursor:pointer;font-size:13px;color:var(--mute);margin-bottom:12px;transition:border-color .15s,background .15s}
+#ppmodal .pp-dropzone.dragover{border-color:var(--fg);background:var(--soft);color:var(--fg)}
+#ppmodal .pp-imggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+#ppmodal .pp-imgtile{position:relative;border:1px solid var(--line);overflow:hidden;background:var(--soft);aspect-ratio:4/5}
+#ppmodal .pp-imgtile img{width:100%;height:100%;object-fit:cover;display:block;cursor:pointer}
+#ppmodal .pp-imgdel{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.72);color:#fff;cursor:pointer;font-size:14px;line-height:24px;padding:0}
 .mb-toolbar-btns{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .mb-addpanel{border:1px solid var(--line);padding:12px;margin-bottom:12px;background:var(--soft)}
 .mb-board{display:flex;gap:14px;overflow-x:auto;padding-bottom:14px;align-items:flex-start;scroll-snap-type:x proximity}
@@ -1785,6 +1811,11 @@ function shootLanePosts(laneId) {
 function bdAbout(key) {
   var i = IDEA_BY[key];
   if (i) return { label: 'Moodboard', name: i.name, folders: mbFolders(i) };
+  var pm = /^pp-([\w-]+)$/.exec(key || '');
+  if (pm) {
+    var ppObj = pipelinePosts().filter(function (x) { return x.id === pm[1]; })[0];
+    return { label: 'Post Moodboard', name: ppObj ? ppObj.name : 'Post idea', folders: ['pp-' + pm[1]] };
+  }
   var sm = /^shoot-([\w-]+)$/.exec(key || '');
   if (sm) {
     var lid = sm[1];
@@ -3067,12 +3098,15 @@ function shootView() {
     return '<div class="sh-card" draggable="' + (DB ? 'true' : 'false') + '" data-ppdrag="' + esc(p.id) + '">' +
       '<div class="sh-card-top">' +
         (thumb ? '<img class="sh-thumb" src="' + thumb + '" alt="" loading="lazy">' : '') +
-        '<div class="sh-card-info"><b>' + esc(p.name) + '</b><div class="sh-chips">' + chips + '</div></div>' +
+        '<div class="sh-card-info"><button type="button" class="sh-card-title-btn" data-ppopen="' + esc(p.id) + '">' + esc(p.name) + '</button>' +
+        (p.notes ? '<span class="note" style="margin:0;font-size:11.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">' + esc(p.notes) + '</span>' : '') +
+        '<div class="sh-chips">' + chips + '</div></div>' +
       '</div>' +
       inlineEmb +
       '<div class="sh-card-foot">' +
         assignSelect(p) +
-        ((embedUrl || ytId) ? '<button class="pill" data-shprev="' + esc(p.id) + '">' + (openEmb ? 'Hide' : 'Preview') + '</button>' : (refUrl ? '<a class="pill" href="' + esc(refUrl) + '" target="_blank" rel="noopener">Link ↗</a>' : '')) +
+        '<button class="pill" data-ppopen="' + esc(p.id) + '">Open</button>' +
+        ((embedUrl || ytId) ? '<button class="pill" data-shprev="' + esc(p.id) + '">' + (openEmb ? 'Hide' : 'Preview') + '</button>' : '') +
         '<button class="pill" data-ppshot="' + esc(p.id) + '"' + off + '>✓ Shot</button>' +
         '<button class="pill" data-ppdel="' + esc(p.id) + '" title="Delete"' + off + '>×</button>' +
       '</div></div>';
@@ -3081,6 +3115,7 @@ function shootView() {
   // Always-open quick add bar right at the top
   var quickAdd = '<div class="sh-quickbar">' +
     '<input class="sh-title" type="text" id="pp-name" placeholder="Write a post idea… (press Enter to add)"' + off + '>' +
+    '<input type="text" id="pp-notes" placeholder="Brief notes (optional)"' + off + '>' +
     '<input type="text" id="pp-loc" placeholder="Location (e.g. Beantrust)"' + off + '>' +
     '<input type="text" id="pp-people" placeholder="People (e.g. Conor, Teo)"' + off + '>' +
     '<input type="text" id="pp-pieces" placeholder="Pieces (e.g. black hoodie)"' + off + '>' +
@@ -3868,6 +3903,131 @@ function bdAddPostModalRender() {
       '<div class="baplist">' + (rowsHtml || '<p class="note">No matching ideas.</p>') + '</div>' +
     '</div>';
 }
+var PP_OPEN = { id: null, pics: [], loading: false, msg: '', loadedFor: '' };
+function ppRefsOf(p) {
+  var out = [];
+  if (p && p.ref) out.push({ url: p.ref, label: '' });
+  if (p && Array.isArray(p.refs)) {
+    p.refs.forEach(function (r) {
+      var u = typeof r === 'string' ? r : (r && r.url);
+      if (u && !out.some(function (x) { return x.url === u; })) out.push({ url: u, label: (r && r.label) || '' });
+    });
+  }
+  return out;
+}
+function ppLoadPics(id) {
+  if (!id || !mbSigned()) { PP_OPEN.pics = []; PP_OPEN.loading = false; return; }
+  if (PP_OPEN.loading && PP_OPEN.loadedFor === id) return;
+  PP_OPEN.loading = true; PP_OPEN.loadedFor = id; PP_OPEN.msg = '';
+  STORE.files.list('pp-' + id).then(function (paths) {
+    if (PP_OPEN.id !== id) return;
+    if (!paths.length) { PP_OPEN.pics = []; PP_OPEN.loading = false; ppModalRender(); return; }
+    return STORE.files.sign(paths).then(function (links) {
+      if (PP_OPEN.id !== id) return;
+      PP_OPEN.pics = paths.map(function (p) { return { path: p, url: links[p] || '' }; }).filter(function (x) { return x.url; });
+      PP_OPEN.loading = false;
+      ppModalRender();
+    });
+  }).catch(function (e) {
+    if (PP_OPEN.id !== id) return;
+    PP_OPEN.loading = false; PP_OPEN.msg = mbWords(e); ppModalRender();
+  });
+}
+function ppUploadFiles(files) {
+  var id = PP_OPEN.id;
+  if (!id || !files || !files.length) return;
+  if (!mbSigned()) { PP_OPEN.msg = 'Sign in at the top right to upload reference images.'; ppModalRender(); return; }
+  var list = [].slice.call(files).filter(function (f) { return /^image\//.test(f.type); });
+  if (!list.length) { PP_OPEN.msg = 'Drop image files (JPG, PNG, WebP).'; ppModalRender(); return; }
+  PP_OPEN.msg = 'Uploading ' + list.length + ' image' + (list.length > 1 ? 's' : '') + '…';
+  ppModalRender();
+  var chain = Promise.resolve();
+  list.forEach(function (file, idx) {
+    chain = chain.then(function () {
+      return mbShrink(file).then(function (blob) {
+        var name = Date.now() + '-' + idx + '-' + Math.random().toString(36).slice(2, 6) + '.jpg';
+        var path = 'pp-' + id + '/' + name;
+        return STORE.files.upload(path, blob);
+      });
+    });
+  });
+  chain.then(function () {
+    PP_OPEN.msg = '';
+    PP_OPEN.loadedFor = '';
+    ppLoadPics(id);
+  }).catch(function (e) {
+    PP_OPEN.msg = mbWords(e);
+    ppModalRender();
+  });
+}
+function ppModalRender() {
+  var el = document.getElementById('ppmodal');
+  if (!el) { el = document.createElement('div'); el.id = 'ppmodal'; document.body.appendChild(el); }
+  var p = PP_OPEN.id && pipelinePosts().filter(function (x) { return x.id === PP_OPEN.id; })[0];
+  if (!p) { el.className = ''; el.innerHTML = ''; PP_OPEN.id = null; return; }
+  var a = document.activeElement;
+  if (el.className === 'on' && a && el.contains(a) && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA')) return;
+  var off = DB ? '' : ' disabled';
+  var days = shootDaysList();
+  var dayOpts = '<option value="">Ungrouped (Idea sheet)</option>' + days.map(function (d) {
+    return '<option value="' + esc(d.id) + '"' + (p.shootDayId === d.id ? ' selected' : '') + '>' + esc(d.name + (d.date ? ' (' + d.date + ')' : '')) + '</option>';
+  }).join('');
+  var refs = ppRefsOf(p);
+  var refsHtml = refs.length ? '<div class="pp-refs">' + refs.map(function (r, idx) {
+    var emb = igEmbedUrlOf(r.url), yt = ytIdOf(r.url);
+    var frame = emb ? '<iframe src="' + esc(emb) + '" allow="encrypted-media; picture-in-picture" scrolling="yes"></iframe>'
+      : yt ? '<iframe src="https://www.youtube.com/embed/' + esc(yt) + '" style="height:220px" allowfullscreen></iframe>' : '';
+    return '<div class="pp-refcard">' + frame +
+      '<div class="pp-refhead"><a href="' + esc(safeUrl(r.url)) + '" target="_blank" rel="noopener">' + esc(r.label || r.url.replace(/^https?:\/\/(www\.)?/, '').slice(0, 42)) + ' ↗</a>' +
+      '<button class="pill" data-pprefdel="' + idx + '"' + off + '>×</button></div></div>';
+  }).join('') + '</div>' : '<p class="note" style="margin:0 0 10px">No reference links yet. Paste any Instagram post, reel, YouTube video, or URL above.</p>';
+
+  var imgsHtml = PP_OPEN.pics.length ? '<div class="pp-imggrid">' + PP_OPEN.pics.map(function (pic, idx) {
+    return '<div class="pp-imgtile"><img src="' + esc(pic.url) + '" alt="Reference image" data-ppimgview="' + idx + '">' +
+      '<button class="pp-imgdel" data-ppimgdel="' + esc(pic.path) + '" title="Remove image">×</button></div>';
+  }).join('') + '</div>' : (PP_OPEN.loading ? '<p class="note">Loading images…</p>' : '');
+
+  el.className = 'on';
+  el.innerHTML = '<div class="veil" data-ppclose="1"></div>' +
+    '<div class="sheet" role="dialog" aria-modal="true">' +
+      '<button class="btn x" data-ppclose="1" aria-label="Close">×</button>' +
+      '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-right:40px">' +
+        '<span class="tag">' + (p.shot ? '✓ Shot' : 'Post idea') + '</span>' +
+        '<button class="pill" data-ppshot="' + esc(p.id) + '"' + off + '>' + (p.shot ? 'Undo shot' : 'Mark shot') + '</button>' +
+        '<button class="pill" data-mbboard="pp-' + esc(p.id) + '">Open canvas →</button>' +
+      '</div>' +
+      '<div class="pp-fields">' +
+        '<label style="grid-column:span 2">Idea name<input type="text" id="ppm-name" value="' + esc(p.name || '') + '"' + off + '></label>' +
+        '<label>Shoot day<select id="ppm-day"' + off + '>' + dayOpts + '</select></label>' +
+        '<label>Edit effort<select id="ppm-effort"' + off + '>' +
+          '<option value="1"' + (String(p.effort) === '1' ? ' selected' : '') + '>Quick edit</option>' +
+          '<option value="2"' + (String(p.effort || '2') === '2' ? ' selected' : '') + '>Medium edit</option>' +
+          '<option value="3"' + (String(p.effort) === '3' ? ' selected' : '') + '>Heavy design</option>' +
+        '</select></label>' +
+        '<label>Location<input type="text" id="ppm-loc" value="' + esc(p.location || '') + '" placeholder="e.g. Beantrust"' + off + '></label>' +
+        '<label>People<input type="text" id="ppm-people" value="' + esc(p.people || '') + '" placeholder="e.g. Conor, Teo"' + off + '></label>' +
+        '<label>Pieces<input type="text" id="ppm-pieces" value="' + esc(p.pieces || '') + '" placeholder="e.g. black hoodie"' + off + '></label>' +
+      '</div>' +
+      '<div class="pp-sec"><h4>Notes</h4>' +
+        '<textarea class="pp-notes" id="ppm-notes" placeholder="Shot list, vibe, angle, caption ideas, anything for this post…"' + off + '>' + esc(p.notes || '') + '</textarea>' +
+        '<div style="margin-top:8px"><button class="btn" data-ppmsave="1"' + off + '>Save details & notes</button></div>' +
+      '</div>' +
+      '<div class="pp-sec"><h4>References (links, videos & images)</h4>' +
+        '<div class="pp-refadd">' +
+          '<input type="url" id="ppm-refurl" placeholder="Paste Instagram post/reel, YouTube video, or any link"' + off + '>' +
+          '<input type="text" id="ppm-reflbl" placeholder="Label (optional)" style="max-width:180px"' + off + '>' +
+          '<button class="btn" data-pprefadd="1"' + off + '>+ Add link</button>' +
+        '</div>' +
+        refsHtml +
+        '<div class="pp-dropzone" id="ppm-drop">' +
+          (mbSigned() ? 'Drag & drop reference pictures here, or click to upload' : 'Sign in at the top right to upload & drag-drop reference pictures') +
+          '<input type="file" id="ppm-file" accept="image/*" multiple hidden>' +
+        '</div>' +
+        (PP_OPEN.msg ? '<p class="note" style="margin:0 0 8px">' + esc(PP_OPEN.msg) + '</p>' : '') +
+        imgsHtml +
+      '</div>' +
+    '</div>';
+}
 function drawerRender() {
   var el = document.getElementById('drawer'); if (!el) { el = document.createElement('div'); el.id = 'drawer'; document.body.appendChild(el); }
   var i = CT.open && IDEA_BY[CT.open];
@@ -4056,6 +4216,69 @@ document.addEventListener('click', function (e) {
     bdSync(); bdFitSoon(); bdAddPostModalRender();
     return;
   }
+  if ((b = t.closest('[data-ppopen]'))) {
+    PP_OPEN.id = b.getAttribute('data-ppopen');
+    PP_OPEN.pics = []; PP_OPEN.loadedFor = ''; PP_OPEN.msg = '';
+    ppModalRender();
+    ppLoadPics(PP_OPEN.id);
+    return;
+  }
+  if ((b = t.closest('[data-ppclose]'))) { PP_OPEN.id = null; ppModalRender(); return; }
+  if ((b = t.closest('[data-ppmsave]'))) {
+    if (!DB || !PP_OPEN.id) return;
+    put('items', PP_OPEN.id, {
+      name: ((document.getElementById('ppm-name') || {}).value || '').trim() || 'Post idea',
+      shootDayId: ((document.getElementById('ppm-day') || {}).value || '').trim(),
+      effort: ((document.getElementById('ppm-effort') || {}).value || '2'),
+      location: ((document.getElementById('ppm-loc') || {}).value || '').trim(),
+      people: ((document.getElementById('ppm-people') || {}).value || '').trim(),
+      pieces: ((document.getElementById('ppm-pieces') || {}).value || '').trim(),
+      notes: ((document.getElementById('ppm-notes') || {}).value || '')
+    });
+    if (document.activeElement) document.activeElement.blur();
+    ppModalRender(); show();
+    return;
+  }
+  if ((b = t.closest('[data-pprefadd]'))) {
+    if (!DB || !PP_OPEN.id) return;
+    var pObj = pipelinePosts().filter(function (x) { return x.id === PP_OPEN.id; })[0];
+    var ru = ((document.getElementById('ppm-refurl') || {}).value || '').trim();
+    var rl = ((document.getElementById('ppm-reflbl') || {}).value || '').trim();
+    if (!pObj || !ru) return;
+    var curRefs = ppRefsOf(pObj);
+    if (!curRefs.some(function (x) { return x.url === ru; })) curRefs.push({ url: ru, label: rl });
+    put('items', PP_OPEN.id, { ref: curRefs[0].url, refs: curRefs });
+    if (document.activeElement) document.activeElement.blur();
+    ppModalRender(); show();
+    return;
+  }
+  if ((b = t.closest('[data-pprefdel]'))) {
+    if (!DB || !PP_OPEN.id) return;
+    var pObj2 = pipelinePosts().filter(function (x) { return x.id === PP_OPEN.id; })[0];
+    var idxR = +b.getAttribute('data-pprefdel');
+    if (pObj2) {
+      var curRefs2 = ppRefsOf(pObj2);
+      curRefs2.splice(idxR, 1);
+      put('items', PP_OPEN.id, { ref: curRefs2[0] ? curRefs2[0].url : '', refs: curRefs2 });
+      ppModalRender(); show();
+    }
+    return;
+  }
+  if (t.closest && t.closest('#ppm-drop') && !t.matches('#ppm-file')) {
+    var fin = document.getElementById('ppm-file'); if (fin && mbSigned()) fin.click();
+    return;
+  }
+  if ((b = t.closest('[data-ppimgview]'))) {
+    var iv = +b.getAttribute('data-ppimgview');
+    if (PP_OPEN.pics[iv]) { MB.view = { list: PP_OPEN.pics.map(function (x) { return x.url; }), at: iv }; mbShow(); }
+    return;
+  }
+  if ((b = t.closest('[data-ppimgdel]'))) {
+    var ipath = b.getAttribute('data-ppimgdel');
+    if (!mbSigned() || !ipath) return;
+    STORE.files.remove([ipath]).then(function () { PP_OPEN.loadedFor = ''; ppLoadPics(PP_OPEN.id); }).catch(function (e) { PP_OPEN.msg = mbWords(e); ppModalRender(); });
+    return;
+  }
   if ((b = t.closest('[data-shprev]'))) {
     var spid = b.getAttribute('data-shprev');
     CT.shOpenEmb = CT.shOpenEmb || {};
@@ -4109,6 +4332,7 @@ document.addEventListener('click', function (e) {
     add('items', {
       kind: 'pipeline-post',
       name: pnm,
+      notes: ((document.getElementById('pp-notes') || {}).value || '').trim(),
       ref: ((document.getElementById('pp-ref') || {}).value || '').trim(),
       people: ((document.getElementById('pp-people') || {}).value || '').trim(),
       pieces: ((document.getElementById('pp-pieces') || {}).value || '').trim(),
@@ -4390,7 +4614,7 @@ document.addEventListener('keydown', function (e) {
     if (ab3) ab3.click();
     return;
   }
-  if (e.key === 'Enter' && (e.target.id === 'pp-name' || e.target.id === 'pp-loc' || e.target.id === 'pp-people' || e.target.id === 'pp-pieces' || e.target.id === 'pp-ref')) { var ppb = document.querySelector('[data-ppadd]'); if (ppb) ppb.click(); return; }
+  if (e.key === 'Enter' && (e.target.id === 'pp-name' || e.target.id === 'pp-notes' || e.target.id === 'pp-loc' || e.target.id === 'pp-people' || e.target.id === 'pp-pieces' || e.target.id === 'pp-ref')) { var ppb = document.querySelector('[data-ppadd]'); if (ppb) ppb.click(); return; }
   if (e.key === 'Enter' && (e.target.id === 'sd-name' || e.target.id === 'sd-notes')) { var sdb = document.querySelector('[data-sdadd]'); if (sdb) sdb.click(); return; }
   if (e.key === 'Enter' && (e.target.id === 'yt-url' || e.target.id === 'yt-title' || e.target.id === 'yt-note')) { var ytb = document.querySelector('[data-ytadd]'); if (ytb) ytb.click(); return; }
   if (e.key === 'Enter' && e.target.id === 'calv-name') { var cvb = document.querySelector('[data-calvadd]'); if (cvb) cvb.click(); return; }
@@ -4401,6 +4625,7 @@ document.addEventListener('keydown', function (e) {
     return;
   }
   if (e.key === 'Enter' && e.target.id === 'authmail') { document.querySelector('[data-authsend]').click(); return; }
+  if (e.key === 'Escape' && PP_OPEN.id) { PP_OPEN.id = null; ppModalRender(); return; }
   if (e.key === 'Escape' && BAP.open) { BAP.open = false; bdAddPostModalRender(); return; }
   if (e.key === 'Escape' && CT.inspoOpen) { CT.inspoOpen = null; inspoModalRender(); return; }
   if (e.key === 'Escape' && CT.open) { CT.open = null; drawerRender(); return; }
@@ -4429,6 +4654,8 @@ document.addEventListener('dragend', function (e) {
   [].forEach.call(document.querySelectorAll('.sh-day.dragover, .sh-drop.dragover, .mb-lane.dragover'), function (l) { l.classList.remove('dragover'); });
 });
 document.addEventListener('dragover', function (e) {
+  var dz = e.target.closest && e.target.closest('#ppm-drop');
+  if (dz) { e.preventDefault(); dz.classList.add('dragover'); return; }
   var lane = e.target.closest && e.target.closest('[data-pplane]');
   if (!lane || !DRAG_PP_ID) return;
   e.preventDefault();
@@ -4440,6 +4667,8 @@ document.addEventListener('dragleave', function (e) {
   if (lane && !lane.contains(e.relatedTarget)) lane.classList.remove('dragover');
 });
 document.addEventListener('drop', function (e) {
+  var dzD = e.target.closest && e.target.closest('#ppm-drop');
+  if (dzD) { e.preventDefault(); dzD.classList.remove('dragover'); ppUploadFiles(e.dataTransfer && e.dataTransfer.files); return; }
   var lane = e.target.closest && e.target.closest('[data-pplane]');
   if (!lane || !DB) return;
   var id = DRAG_PP_ID;
@@ -4455,6 +4684,7 @@ document.addEventListener('drop', function (e) {
   show();
 });
 document.addEventListener('change', function (e) {
+  if (e.target && e.target.id === 'ppm-file') { ppUploadFiles(e.target.files); e.target.value = ''; return; }
   if (e.target.matches && e.target.matches('[data-slidenote]')) {
     var sni = IDEA_BY[e.target.getAttribute('data-slideidea')], snk = e.target.getAttribute('data-slidenote');
     if (sni && snk) {
