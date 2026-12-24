@@ -353,8 +353,38 @@ body .tpanel .pill{min-height:30px;padding:4px 10px;font-size:12px;line-height:1
 .sdrollup span:first-child{font-family:var(--font-mono);font-size:10px;text-transform:uppercase;color:var(--mute);min-width:62px;padding-top:2px}
 .igadd{position:absolute;bottom:8px;right:8px;z-index:3;border:1px solid rgba(255,255,255,.5);background:rgba(10,16,26,.8);color:#fff;font-size:11px;padding:3px 8px;border-radius:999px;cursor:pointer}
 .igadd:hover{background:#fff;color:#000}
-/* Visual Moodboard Shoot Pipeline */
-.mb-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px}
+/* Clean One-Screen Idea Sheet -> Shoot Days */
+.sh-wrap{display:flex;flex-direction:column;gap:18px}
+.sh-quickbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px;border:1px solid var(--line);background:var(--soft)}
+.sh-quickbar input[type="text"],.sh-quickbar input[type="url"]{flex:1 1 160px;min-width:130px;padding:7px 9px;font-size:13.5px;background:var(--bg)}
+.sh-quickbar input.sh-title{flex:2 1 230px}
+.sh-quickbar select{padding:7px 8px;font-size:13px;background:var(--bg)}
+.sh-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.sh-card{border:1px solid var(--line);background:var(--bg);padding:10px;display:flex;flex-direction:column;gap:6px;cursor:grab;min-width:0}
+.sh-card:active{cursor:grabbing}
+.sh-card.dragging{opacity:.4}
+.sh-card-top{display:flex;gap:8px;align-items:flex-start}
+.sh-thumb{width:54px;height:54px;object-fit:cover;flex:none;border:1px solid var(--soft);background:var(--soft)}
+.sh-card-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.sh-card-info b{font-size:13.5px;line-height:1.25}
+.sh-chips{display:flex;flex-wrap:wrap;gap:4px}
+.sh-chips span{font-size:10.5px;font-family:var(--font-mono);background:var(--soft);padding:1px 6px}
+.sh-card-foot{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:auto;padding-top:4px}
+.sh-card-foot .pill{font-size:11px;padding:2px 7px;min-height:22px}
+.sh-card-foot select{font-size:11px;padding:2px 5px;max-width:100%;flex:1 1 110px}
+.sh-days{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.sh-day{border:1px solid var(--line);background:var(--soft);padding:12px;display:flex;flex-direction:column;gap:10px;min-height:150px;transition:border-color .15s,background .15s}
+.sh-day.dragover,.sh-drop.dragover{border:2px dashed var(--fg);background:var(--bg)}
+.sh-day-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.sh-day-head b{font-size:15.5px;display:block;line-height:1.2}
+.sh-day-head .sub{font-size:11.5px;color:var(--mute)}
+.sh-day-list{display:flex;flex-direction:column;gap:8px}
+.sh-newday{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sh-newday input{padding:6px 9px;font-size:13px;background:var(--bg)}
+.sh-newday input[type="text"]{flex:1 1 180px}
+.sh-ready-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--line);padding:8px 10px;background:var(--bg)}
+.sh-inline-emb{margin-top:6px;border:1px solid var(--soft);background:#fff}
+.sh-inline-emb iframe{width:100%;height:420px;border:0;display:block}
 .mb-toolbar-btns{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .mb-addpanel{border:1px solid var(--line);padding:12px;margin-bottom:12px;background:var(--soft)}
 .mb-board{display:flex;gap:14px;overflow-x:auto;padding-bottom:14px;align-items:flex-start;scroll-snap-type:x proximity}
@@ -3011,97 +3041,105 @@ function shootView() {
 
   function assignSelect(p) {
     return '<select data-ppassign="' + esc(p.id) + '" aria-label="Move to shoot day"' + off + '>' +
-      '<option value="">Backlog</option>' +
+      '<option value="">Ungrouped</option>' +
       days.map(function (d) {
         return '<option value="' + esc(d.id) + '"' + (p.shootDayId === d.id ? ' selected' : '') + '>' + esc(d.name) + '</option>';
       }).join('') + '</select>';
   }
-  function mbCardHtml(p, isReady) {
+  function cardHtml(p) {
     var eff = String(p.effort || '2');
     var refUrl = safeUrl(p.ref);
+    var embedUrl = igEmbedUrlOf(p.ref);
+    var ytId = ytIdOf(p.ref);
     var thumb = thumbForUrl(p.ref);
-    var media = thumb
-      ? '<img src="' + thumb + '" alt="' + esc(p.name) + '" loading="lazy">'
-      : '<div class="mb-card-noimg">' + esc(p.location || 'No preview image') + '</div>';
-    var badge = '<span class="mb-card-badge">' + esc(EFFORT_LABELS[eff] || 'Medium') + '</span>';
-    var tags = (p.people ? '<span>Who: ' + esc(p.people) + '</span>' : '') +
+    var openEmb = !!(CT.shOpenEmb && CT.shOpenEmb[p.id]);
+    var chips = (p.location ? '<span>@' + esc(p.location) + '</span>' : '') +
+      (p.people ? '<span>Who: ' + esc(p.people) + '</span>' : '') +
       (p.pieces ? '<span>Pieces: ' + esc(p.pieces) + '</span>' : '') +
-      (p.location ? '<span>' + esc(p.location) + '</span>' : '');
-    var actions = isReady
-      ? '<input type="date" id="ppdate-' + esc(p.id) + '" value="' + esc(nextPostDay(takenPostDays())) + '"' + off + '>' +
-        '<button class="pill" data-ppsched="' + esc(p.id) + '"' + off + '>Schedule</button>' +
-        '<button class="pill" data-ppshot="' + esc(p.id) + '"' + off + '>Undo</button>'
-      : assignSelect(p) +
+      '<span>' + esc(EFFORT_LABELS[eff] || 'Medium') + '</span>';
+    var inlineEmb = '';
+    if (openEmb && (embedUrl || ytId)) {
+      inlineEmb = '<div class="sh-inline-emb">' +
+        (embedUrl ? '<iframe src="' + esc(embedUrl) + '" title="' + esc(p.name) + '" allow="encrypted-media; picture-in-picture" scrolling="yes"></iframe>'
+          : '<iframe src="https://www.youtube.com/embed/' + esc(ytId) + '" style="height:210px" allowfullscreen></iframe>') +
+        '</div>';
+    }
+    return '<div class="sh-card" draggable="' + (DB ? 'true' : 'false') + '" data-ppdrag="' + esc(p.id) + '">' +
+      '<div class="sh-card-top">' +
+        (thumb ? '<img class="sh-thumb" src="' + thumb + '" alt="" loading="lazy">' : '') +
+        '<div class="sh-card-info"><b>' + esc(p.name) + '</b><div class="sh-chips">' + chips + '</div></div>' +
+      '</div>' +
+      inlineEmb +
+      '<div class="sh-card-foot">' +
+        assignSelect(p) +
+        ((embedUrl || ytId) ? '<button class="pill" data-shprev="' + esc(p.id) + '">' + (openEmb ? 'Hide' : 'Preview') + '</button>' : (refUrl ? '<a class="pill" href="' + esc(refUrl) + '" target="_blank" rel="noopener">Link ↗</a>' : '')) +
         '<button class="pill" data-ppshot="' + esc(p.id) + '"' + off + '>✓ Shot</button>' +
-        (refUrl ? '<button class="pill" data-pppreview="' + esc(p.id) + '">Preview</button>' : '') +
-        '<button class="pill" data-ppdel="' + esc(p.id) + '"' + off + '>×</button>';
-    return '<article class="mb-card" draggable="' + (DB ? 'true' : 'false') + '" data-ppdrag="' + esc(p.id) + '">' +
-      '<div class="mb-card-media">' + media + badge + '</div>' +
-      '<div class="mb-card-body">' +
-        '<div class="mb-card-title">' + esc(p.name) + '</div>' +
-        (tags ? '<div class="mb-card-tags">' + tags + '</div>' : '') +
-        '<div class="mb-card-actions">' + actions + '</div>' +
-      '</div></article>';
+        '<button class="pill" data-ppdel="' + esc(p.id) + '" title="Delete"' + off + '>×</button>' +
+      '</div></div>';
   }
 
-  var toolbar = '<div class="mb-toolbar">' +
-    '<div class="mb-toolbar-btns">' +
-      '<button class="btn" data-pptog="ppAddOpen"' + off + '>' + (CT.ppAddOpen ? 'Close idea form' : '+ Add idea') + '</button>' +
-      '<button class="btn" data-pptog="sdAddOpen"' + off + '>' + (CT.sdAddOpen ? 'Close shoot day form' : '+ New shoot day') + '</button>' +
-    '</div>' +
-    '<span class="note" style="margin:0">Drag cards between columns to plan your content days.</span>' +
+  // Always-open quick add bar right at the top
+  var quickAdd = '<div class="sh-quickbar">' +
+    '<input class="sh-title" type="text" id="pp-name" placeholder="Write a post idea… (press Enter to add)"' + off + '>' +
+    '<input type="text" id="pp-loc" placeholder="Location (e.g. Beantrust)"' + off + '>' +
+    '<input type="text" id="pp-people" placeholder="People (e.g. Conor, Teo)"' + off + '>' +
+    '<input type="text" id="pp-pieces" placeholder="Pieces (e.g. black hoodie)"' + off + '>' +
+    '<input type="url" id="pp-ref" placeholder="IG / YouTube link (optional)"' + off + '>' +
+    '<select id="pp-effort"' + off + '><option value="1">Quick edit</option><option value="2" selected>Medium edit</option><option value="3">Heavy design</option></select>' +
+    '<button class="btn" data-ppadd="1"' + off + '>+ Add idea</button>' +
     '</div>';
 
-  var addPostPanel = CT.ppAddOpen ? '<div class="mb-addpanel"><div class="ppform" style="margin-bottom:0">' +
-    '<label class="ppwide">Post idea<input type="text" id="pp-name" placeholder="e.g. Friend hangout on digicam"' + off + '></label>' +
-    '<label>Ref link (optional)<input type="url" id="pp-ref" placeholder="IG / YouTube link"' + off + '></label>' +
-    '<label>Who\'s needed<input type="text" id="pp-people" placeholder="Conor, Teo, 2 friends"' + off + '></label>' +
-    '<label>Pieces needed<input type="text" id="pp-pieces" placeholder="black hoodie, sweatpants"' + off + '></label>' +
-    '<label>Location<input type="text" id="pp-loc" placeholder="Beantrust, car, street"' + off + '></label>' +
-    '<label>Edit effort<select id="pp-effort"' + off + '><option value="1">Quick edit</option><option value="2" selected>Medium edit</option><option value="3">Heavy design</option></select></label>' +
-    '<button class="btn" data-ppadd="1"' + off + '>Save card</button>' +
-    '</div></div>' : '';
+  // Section 1: All Ungrouped Post Ideas on one open sheet
+  var ideasSheet = mod('All post ideas (not in a shoot day yet) · ' + unsched.length,
+    quickAdd +
+    '<div class="sh-drop" data-pplane="backlog" style="padding:4px 0">' +
+      (unsched.length ? '<div class="sh-grid">' + unsched.map(cardHtml).join('') + '</div>'
+        : '<p class="note" style="margin:6px 0 0">No ungrouped ideas right now. Type any idea above (or send one from Gallery) — then group similar ones into a Shoot Day below.</p>') +
+    '</div>',
+    { live: true, tagText: 'Idea sheet', note: 'Drop all your ideas here first. Then drag any idea (or use its dropdown) into the Shoot Day with the same location, people, or pieces.' });
 
-  var addDayPanel = CT.sdAddOpen ? '<div class="mb-addpanel"><div class="ppform" style="margin-bottom:0">' +
-    '<label class="ppwide">Shoot day name<input type="text" id="sd-name" placeholder="e.g. January Content Day"' + off + '></label>' +
-    '<label>Date (optional)<input type="date" id="sd-date"' + off + '></label>' +
-    '<label>Location / notes<input type="text" id="sd-notes" placeholder="Beverly + studio"' + off + '></label>' +
-    '<button class="btn" data-sdadd="1"' + off + '>Create column</button>' +
-    '</div></div>' : '';
+  // Section 2: Shoot Days
+  var newDayBar = '<div class="sh-newday" style="margin-bottom:12px">' +
+    '<input type="text" id="sd-name" placeholder="New shoot day name (e.g. Saturday Beantrust)"' + off + '>' +
+    '<input type="date" id="sd-date"' + off + '>' +
+    '<input type="text" id="sd-notes" placeholder="Main location / people / vibe"' + off + '>' +
+    '<button class="btn" data-sdadd="1"' + off + '>+ New shoot day</button>' +
+    '</div>';
 
-  // Lane 1: Ideas Backlog (No Date)
-  var backlogLane = '<section class="mb-lane" data-pplane="backlog">' +
-    '<div class="mb-lane-head"><button type="button" class="mb-lane-open" data-mbboard="shoot-backlog"><b>Ideas (No Date) →</b><span class="sub">' + unsched.length + ' waiting · tap to open board</span></button></div>' +
-    '<div class="mb-lane-body">' + (unsched.length ? unsched.map(function (p) { return mbCardHtml(p, false); }).join('') : '<div class="mb-empty">Drop ideas here or click <b>+ Add idea</b> above.</div>') + '</div></section>';
-
-  // Lane 2+: Shoot Days
-  var dayLanes = days.map(function (d) {
+  var daysGrid = days.length ? '<div class="sh-days">' + days.map(function (d) {
     var dp = posts.filter(function (p) { return p.shootDayId === d.id && !p.shot && !p.scheduledDate; });
     var who = ppUniq(dp, 'people'), pcs = ppUniq(dp, 'pieces'), locs = ppUniq(dp, 'location');
-    var rollup = (who.length || pcs.length || locs.length) ? '<div class="mb-lane-rollup">' +
-      who.map(function (w) { return '<span>' + esc(w) + '</span>'; }).join('') +
-      pcs.map(function (w) { return '<span>' + esc(w) + '</span>'; }).join('') +
+    var rollup = (who.length || pcs.length || locs.length) ? '<div class="sh-chips">' +
       locs.map(function (w) { return '<span>@' + esc(w) + '</span>'; }).join('') +
+      who.map(function (w) { return '<span>Who: ' + esc(w) + '</span>'; }).join('') +
+      pcs.map(function (w) { return '<span>Pieces: ' + esc(w) + '</span>'; }).join('') +
       '</div>' : '';
-    return '<section class="mb-lane" data-pplane="' + esc(d.id) + '">' +
-      '<div class="mb-lane-head"><button type="button" class="mb-lane-open" data-mbboard="shoot-' + esc(d.id) + '"><b>' + esc(d.name) + ' →</b><span class="sub">' + (d.date ? esc(nice(d.date)) + ' · ' : '') + dp.length + ' posts · open board</span></button>' +
-      '<button class="pill" data-sddel="' + esc(d.id) + '" title="Delete shoot day"' + off + '>×</button></div>' +
+    return '<div class="sh-day" data-pplane="' + esc(d.id) + '">' +
+      '<div class="sh-day-head"><div><b>' + esc(d.name) + '</b><span class="sub">' + (d.date ? esc(nice(d.date)) + ' · ' : '') + dp.length + (dp.length === 1 ? ' idea' : ' ideas') + (d.notes ? ' · ' + esc(d.notes) : '') + '</span></div>' +
+      '<div style="display:flex;gap:5px;flex:none"><button class="pill" data-mbboard="shoot-' + esc(d.id) + '" title="Open visual canvas with reference pics">Board →</button><button class="pill" data-sddel="' + esc(d.id) + '" title="Delete shoot day"' + off + '>×</button></div></div>' +
       rollup +
-      '<div class="mb-lane-body">' + (dp.length ? dp.map(function (p) { return mbCardHtml(p, false); }).join('') : '<div class="mb-empty">Drag cards into this shoot day.</div>') + '</div></section>';
-  }).join('');
+      '<div class="sh-day-list">' + (dp.length ? dp.map(cardHtml).join('') : '<p class="note" style="margin:6px 0">Drag ideas here or pick “' + esc(d.name) + '” on any idea card above.</p>') + '</div></div>';
+  }).join('') + '</div>' : '<p class="note" style="margin:0">No shoot days yet. Create one above (like “Saturday Beantrust”) to start grouping ideas that can be shot together.</p>';
 
-  // Final Lane: Shot & Ready (Easiest First)
-  var readyLane = '<section class="mb-lane" data-pplane="shot">' +
-    '<div class="mb-lane-head"><button type="button" class="mb-lane-open" data-mbboard="shoot-shot"><b>Shot → Ready →</b><span class="sub">' + shotReady.length + ' · easiest edit first · open board</span></button></div>' +
-    '<div class="mb-lane-body">' + (shotReady.length ? shotReady.map(function (p) { return mbCardHtml(p, true); }).join('') : '<div class="mb-empty">Drop cards here once filmed. They auto-sort easiest edit first.</div>') + '</div></section>';
+  var shootDaysMod = mod('Shoot days · ' + days.length, newDayBar + daysGrid,
+    { live: true, tagText: 'Group & execute', note: 'Each shoot day auto-lists all locations, people, and pieces across the ideas inside it. Tap “Board →” on any shoot day to pin extra reference images.' });
 
-  var schedHtml = scheduled.length ? '<details class="archived" style="margin-top:8px"><summary>Already scheduled on calendar · ' + scheduled.length + '</summary>' + scheduled.slice(0, 15).map(function (p) {
+  // Section 3: Shot & Ready to Post (easiest edit first)
+  var readyBody = shotReady.length ? '<div style="display:flex;flex-direction:column;gap:8px" data-pplane="shot">' + shotReady.map(function (p) {
+    var eff = String(p.effort || '2');
+    return '<div class="sh-ready-row"><div><b>' + esc(p.name) + '</b> <span class="sh-chips" style="display:inline-flex;margin-left:6px"><span>' + esc(EFFORT_LABELS[eff] || 'Medium') + '</span></span></div>' +
+      '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">' +
+        '<input type="date" id="ppdate-' + esc(p.id) + '" value="' + esc(nextPostDay(takenPostDays())) + '"' + off + '>' +
+        '<button class="btn" data-ppsched="' + esc(p.id) + '"' + off + '>Put on Calendar</button>' +
+        '<button class="pill" data-ppshot="' + esc(p.id) + '"' + off + '>Undo shot</button>' +
+      '</div></div>';
+  }).join('') + '</div>' : '<div class="sh-drop" data-pplane="shot"><p class="note" style="margin:0">Mark any idea “✓ Shot” and it lines up here sorted easiest-edit-first so you can put it straight on the calendar.</p></div>';
+
+  var schedHtml = scheduled.length ? '<details class="archived" style="margin-top:10px"><summary>Already on calendar · ' + scheduled.length + '</summary>' + scheduled.slice(0, 15).map(function (p) {
     return '<div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--soft)"><span><b>' + esc(p.name) + '</b></span><span class="note" style="margin:0">' + esc(nice(p.scheduledDate)) + '</span></div>';
   }).join('') + '</details>' : '';
 
-  return mod('Shoot moodboard', toolbar + addPostPanel + addDayPanel +
-    '<div class="mb-board">' + backlogLane + dayLanes + readyLane + '</div>' + schedHtml,
-    { live: true, tagText: unsched.length + ' backlog · ' + days.length + ' days · ' + shotReady.length + ' ready', note: 'Drag visual cards from Ideas → a Shoot Day → Shot → Ready, then drop onto the calendar.' });
+  return '<div class="sh-wrap">' + ideasSheet + shootDaysMod + mod('Shot & ready to post (easiest first) · ' + shotReady.length, readyBody + schedHtml, { live: true }) + '</div>';
 }
 function inspoModalRender() {
   var el = document.getElementById('inspomodal');
@@ -4018,6 +4056,12 @@ document.addEventListener('click', function (e) {
     bdSync(); bdFitSoon(); bdAddPostModalRender();
     return;
   }
+  if ((b = t.closest('[data-shprev]'))) {
+    var spid = b.getAttribute('data-shprev');
+    CT.shOpenEmb = CT.shOpenEmb || {};
+    CT.shOpenEmb[spid] = !CT.shOpenEmb[spid];
+    show(); return;
+  }
   if ((b = t.closest('[data-bdcard-shot]'))) {
     if (!DB) return;
     var bsid = b.getAttribute('data-bdcard-shot');
@@ -4346,6 +4390,8 @@ document.addEventListener('keydown', function (e) {
     if (ab3) ab3.click();
     return;
   }
+  if (e.key === 'Enter' && (e.target.id === 'pp-name' || e.target.id === 'pp-loc' || e.target.id === 'pp-people' || e.target.id === 'pp-pieces' || e.target.id === 'pp-ref')) { var ppb = document.querySelector('[data-ppadd]'); if (ppb) ppb.click(); return; }
+  if (e.key === 'Enter' && (e.target.id === 'sd-name' || e.target.id === 'sd-notes')) { var sdb = document.querySelector('[data-sdadd]'); if (sdb) sdb.click(); return; }
   if (e.key === 'Enter' && (e.target.id === 'yt-url' || e.target.id === 'yt-title' || e.target.id === 'yt-note')) { var ytb = document.querySelector('[data-ytadd]'); if (ytb) ytb.click(); return; }
   if (e.key === 'Enter' && e.target.id === 'calv-name') { var cvb = document.querySelector('[data-calvadd]'); if (cvb) cvb.click(); return; }
   if (e.key === 'Enter' && e.target.getAttribute && e.target.getAttribute('data-athnew')) {
@@ -4380,13 +4426,13 @@ document.addEventListener('dragend', function (e) {
   var c = e.target.closest && e.target.closest('[data-ppdrag]');
   if (c) c.classList.remove('dragging');
   DRAG_PP_ID = '';
-  [].forEach.call(document.querySelectorAll('.mb-lane.dragover'), function (l) { l.classList.remove('dragover'); });
+  [].forEach.call(document.querySelectorAll('.sh-day.dragover, .sh-drop.dragover, .mb-lane.dragover'), function (l) { l.classList.remove('dragover'); });
 });
 document.addEventListener('dragover', function (e) {
   var lane = e.target.closest && e.target.closest('[data-pplane]');
   if (!lane || !DRAG_PP_ID) return;
   e.preventDefault();
-  [].forEach.call(document.querySelectorAll('.mb-lane.dragover'), function (l) { if (l !== lane) l.classList.remove('dragover'); });
+  [].forEach.call(document.querySelectorAll('.sh-day.dragover, .sh-drop.dragover, .mb-lane.dragover'), function (l) { if (l !== lane) l.classList.remove('dragover'); });
   lane.classList.add('dragover');
 });
 document.addEventListener('dragleave', function (e) {
