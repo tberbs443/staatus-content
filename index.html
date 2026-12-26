@@ -1701,8 +1701,11 @@ document.addEventListener('click', function (e) {
   if (t.closest && t.closest('#rail .nav[data-tab]')) mMenu(false);
 }, true);
 window.addEventListener('resize', function () { if (window.innerWidth > 640) mMenu(false); });
+var CT_VIEWS = ['plan', 'shoot', 'gallery', 'ideas', 'tags', 'muse', 'posted', 'accounts', 'youtube', 'fc', 'brandhelp'];
+var CT_INIT_VIEW = 'plan';
+try { var sv = localStorage.getItem('staatus-content-view'); if (sv && CT_VIEWS.indexOf(sv) >= 0) CT_INIT_VIEW = sv; } catch (e) { }
 var CT = {
-  view: 'plan', sub: 'web', month: null, day: null, open: null, ref: 0,
+  view: CT_INIT_VIEW, sub: 'web', month: null, day: null, open: null, ref: 0,
   calId: 'main', calNew: false,
   fw: { theme: [], micro: '', loc: '', coll: '', q: '' },
   fl: { theme: [], micro: '', loc: '', coll: '', q: '' },
@@ -4173,7 +4176,7 @@ document.addEventListener('click', function (e) {
   if ((b = t.closest('[data-authout]'))) { AUTH.msg = ''; STORE.signOut(); return; }
   if ((b = t.closest('[data-gfav]'))) { CT.gfav = !CT.gfav; GL.offset = 0; show(); return; }
   if ((b = t.closest('[data-igretry]'))) { drawerRender(); dayModalRender(); igProcess(true); return; }
-  if ((b = t.closest('[data-cview]'))) { CT.view = b.getAttribute('data-cview'); show(); return; }
+  if ((b = t.closest('[data-cview]'))) { CT.view = b.getAttribute('data-cview'); try { localStorage.setItem('staatus-content-view', CT.view); } catch (e) { } show(); return; }
   if ((b = t.closest('[data-mth]'))) { CT.mth = b.getAttribute('data-mth'); show(); return; }
   if ((b = t.closest('[data-mwho]'))) { CT.mwho = b.getAttribute('data-mwho'); CT.mth = ''; show(); return; }
   if ((b = t.closest('[data-mstat]'))) { CT.mstat = b.getAttribute('data-mstat'); CT.mwho = ''; CT.mcoll = ''; CT.mth = ''; show(); return; }
