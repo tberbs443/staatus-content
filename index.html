@@ -491,7 +491,8 @@ body.boarding{overflow:hidden}
 #boardpage .btext-head{display:flex;justify-content:space-between;align-items:center;padding:4px 8px;background:rgba(0,0,0,.07);border-bottom:1px solid rgba(0,0,0,.1);cursor:move;font-family:var(--font-mono);font-size:10px;color:#333;user-select:none}
 #boardpage .btext-del{background:none;border:0;color:#444;cursor:pointer;font-size:14px;line-height:1;padding:0 2px}
 #boardpage .btext-del:hover{color:#000}
-#boardpage .btext-ta{width:100%;min-height:84px;flex:1 1 auto;border:0;outline:none;background:transparent;color:#111;font:inherit;font-size:14px;line-height:1.4;padding:8px 10px;resize:vertical;box-sizing:border-box;cursor:text}
+#boardpage .btext-ta{width:100%;min-height:84px;flex:1 1 auto;border:0!important;border-radius:0!important;outline:none!important;background:transparent!important;color:#111!important;caret-color:#111!important;-webkit-text-fill-color:#111!important;font:inherit;font-size:14px;line-height:1.4;padding:8px 10px;resize:vertical;box-sizing:border-box;cursor:text}
+#boardpage .btext-ta::placeholder{color:rgba(17,17,17,.45)!important;-webkit-text-fill-color:rgba(17,17,17,.45)!important}
 .mb-lane-open{background:none;border:0;padding:0;margin:0;text-align:left;cursor:pointer;color:inherit}
 .mb-lane-open:hover b{text-decoration:underline}
 #boardpage .bitem.sel{outline:calc(2px / var(--bk,1)) solid #fff}
