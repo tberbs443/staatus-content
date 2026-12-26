@@ -487,6 +487,11 @@ body.boarding{overflow:hidden}
 #boardpage .bcard-tags span{font-size:10px;font-family:var(--font-mono);background:var(--soft);padding:1px 5px}
 #boardpage .bcard-btns{display:flex;flex-wrap:wrap;gap:5px;margin-top:3px}
 #boardpage .bcard-btns .pill{font-size:10.5px;padding:2px 8px;min-height:22px;cursor:pointer}
+#boardpage .bitem.btextbox{background:#fef9c3;color:#111;border:1px solid rgba(0,0,0,.22);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.32);display:flex;flex-direction:column;min-width:150px;min-height:90px;overflow:hidden}
+#boardpage .btext-head{display:flex;justify-content:space-between;align-items:center;padding:4px 8px;background:rgba(0,0,0,.07);border-bottom:1px solid rgba(0,0,0,.1);cursor:move;font-family:var(--font-mono);font-size:10px;color:#333;user-select:none}
+#boardpage .btext-del{background:none;border:0;color:#444;cursor:pointer;font-size:14px;line-height:1;padding:0 2px}
+#boardpage .btext-del:hover{color:#000}
+#boardpage .btext-ta{width:100%;min-height:84px;flex:1 1 auto;border:0;outline:none;background:transparent;color:#111;font:inherit;font-size:14px;line-height:1.4;padding:8px 10px;resize:vertical;box-sizing:border-box;cursor:text}
 .mb-lane-open{background:none;border:0;padding:0;margin:0;text-align:left;cursor:pointer;color:inherit}
 .mb-lane-open:hover b{text-decoration:underline}
 #boardpage .bitem.sel{outline:calc(2px / var(--bk,1)) solid #fff}
@@ -1841,13 +1846,20 @@ function mbWords(e) {
 }
 // where a picture or shoot idea card sits is saved as its own small record
 function bdLayoutId(path) {
+  if (String(path).indexOf('btext:') === 0) return String(path).slice(6);
   if (String(path).indexOf('scard:') === 0) return 'scp-' + String(path).slice(6);
   return 'bp-' + path.split('/').pop().replace(/\.\w+$/, '');
 }
-function bdSaved(path) { var id = bdLayoutId(path); return (STATE.items || []).filter(function (x) { return x.id === id && (x.kind === 'board-pic' || x.kind === 'shoot-card-pos'); })[0]; }
+function bdSaved(path) { var id = bdLayoutId(path); return (STATE.items || []).filter(function (x) { return x.id === id && (x.kind === 'board-pic' || x.kind === 'shoot-card-pos' || x.kind === 'board-text'); })[0]; }
 function bdSave(p) {
   if (!DB) return;
   var id = bdLayoutId(p.path), r = Math.round;
+  if (p.isText) {
+    var cur = (STATE.items || []).filter(function (x) { return x.id === id; })[0];
+    var txt = p.text != null ? p.text : ((cur && cur.text) || '');
+    dbWrite(function () { return DB.collection('items').doc(id).set({ kind: 'board-text', boardId: p.boardId || BD.id, path: p.path, text: txt, x: r(p.x), y: r(p.y), w: r(p.w), z: p.z, updatedAt: nowIso() }); });
+    return;
+  }
   var kind = p.isCard ? 'shoot-card-pos' : 'board-pic';
   dbWrite(function () { return DB.collection('items').doc(id).set({ kind: kind, path: p.path, x: r(p.x), y: r(p.y), w: r(p.w), z: p.z, updatedAt: nowIso() }); });
 }
@@ -1886,7 +1898,7 @@ function bdBuild(id) {
   var el = BD.el = document.createElement('div');
   el.id = 'boardpage';
   el.innerHTML = '<div class="bhead"><button class="btn" data-bd="back">← Back</button><div class="btitle"><span>' + esc(about.label) + '</span><h2>' + esc(about.name) + '</h2></div>' +
-    '<div class="btools">' + (about.shootLane ? '<button class="btn" data-bdaddpost="1">+ Add post</button>' : '') + '<button class="btn" data-bd="add">+ Add pictures</button><button class="btn" data-bd="out" aria-label="Zoom out">−</button><span class="bzoom"></span><button class="btn" data-bd="in" aria-label="Zoom in">+</button><button class="btn" data-bd="fit">Fit all</button></div></div>' +
+    '<div class="btools">' + (about.shootLane ? '<button class="btn" data-bdaddpost="1">+ Add post</button>' : '') + '<button class="btn" data-bdaddtext="1">+ Add text</button><button class="btn" data-bd="add">+ Add pictures</button><button class="btn" data-bd="out" aria-label="Zoom out">−</button><span class="bzoom"></span><button class="btn" data-bd="in" aria-label="Zoom in">+</button><button class="btn" data-bd="fit">Fit all</button></div></div>' +
     '<div class="bstage" tabindex="0" aria-label="Moodboard canvas"><div class="bworld"></div><div class="bempty"></div><div class="bbar"></div><div class="bnote" role="status"></div></div>';
   document.body.appendChild(el);
   document.body.classList.add('boarding');
@@ -1964,11 +1976,41 @@ function bdSync() {
     });
     BD.items = BD.items.filter(function (x) { return !x.isCard || liveIds[x.path]; });
   }
+  // Sync board-text sticky notes for this board
+  var liveTexts = (STATE.items || []).filter(function (x) { return x.kind === 'board-text' && x.boardId === BD.id; });
+  var liveTextPaths = {};
+  liveTexts.forEach(function (tx, idx) {
+    var tp = 'btext:' + tx.id;
+    liveTextPaths[tp] = 1;
+    var curT = BD.items.filter(function (x) { return x.path === tp; })[0];
+    if (!curT) {
+      BD.items.push({ path: tp, isText: true, boardId: tx.boardId, text: tx.text || '', x: tx.x != null ? tx.x : (40 + idx * 30), y: tx.y != null ? tx.y : (40 + idx * 30), w: tx.w || 240, z: tx.z != null ? tx.z : 100 + idx });
+    } else if (!(BD.act && BD.act.item === curT)) {
+      curT.text = tx.text || '';
+    }
+  });
+  BD.items = BD.items.filter(function (x) { return !x.isText || liveTextPaths[x.path]; });
   var seen = {};
   BD.items.forEach(function (p) {
-    if (!(BD.act && BD.act.item === p)) { var s = bdSaved(p.path); if (s) { p.x = s.x; p.y = s.y; p.w = p.isCard && igEmbedUrlOf((p.post || {}).ref) ? Math.max(s.w || 336, 328) : s.w; p.z = s.z; } }
+    if (!(BD.act && BD.act.item === p)) { var s = bdSaved(p.path); if (s) { p.x = s.x; p.y = s.y; p.w = p.isCard && igEmbedUrlOf((p.post || {}).ref) ? Math.max(s.w || 336, 328) : (s.w || p.w); p.z = s.z; } }
     seen[p.path] = 1;
     var n = BD.nodes[p.path];
+    if (p.isText) {
+      if (!n) {
+        n = BD.nodes[p.path] = document.createElement('div');
+        n.className = 'bitem btextbox';
+        n.setAttribute('data-path', p.path);
+        var tid = bdLayoutId(p.path);
+        n.innerHTML = '<div class="btext-head"><span>⋮⋮ Note</span><button type="button" class="btext-del" data-bdtextdel="' + esc(tid) + '" title="Delete note">×</button></div>' +
+          '<textarea class="btext-ta" data-bdtext="' + esc(tid) + '" placeholder="Type a note…"></textarea>' +
+          ['nw', 'ne', 'sw', 'se'].map(function (c) { return '<i class="bh ' + c + '" data-corner="' + c + '"></i>'; }).join('');
+        BD.world.appendChild(n);
+      }
+      var ta = n.querySelector('.btext-ta');
+      if (ta && document.activeElement !== ta && ta.value !== (p.text || '')) ta.value = p.text || '';
+      bdPlace(p);
+      return;
+    }
     if (p.isCard) {
       var pp = p.post || {};
       var eff = String(pp.effort || '2');
@@ -2056,7 +2098,7 @@ function bdChrome() {
   BD.el.querySelector('.btitle span').textContent = about.label; BD.el.querySelector('.btitle h2').textContent = about.name;
   var signed = mbSigned(), empty = BD.el.querySelector('.bempty'), bar = BD.el.querySelector('.bbar');
   var wrong = !signed && window.STORE && STORE.status().signedIn;
-  var hasCards = BD.items.some(function (x) { return x.isCard; });
+  var hasCards = BD.items.some(function (x) { return x.isCard || x.isText; });
   empty.innerHTML = hasCards ? ''
     : !signed ? '<p>' + (wrong ? 'This email is not on the list of people who can see the pictures.' : 'Sign in to see and add pictures.') + '</p><button class="btn" data-bd="signin">' + (wrong ? 'Go back' : 'Go to sign in') + '</button>'
     : !BD.loaded ? (BD.loading ? '<p>Loading pictures…</p>' : '<button class="btn" data-bd="retry">Try again</button>')
@@ -2163,7 +2205,7 @@ function bdEvents(st) {
     BD.act = { mode: 'pinch', d: Math.hypot(p.x - q.x, p.y - q.y) || 1, mx: (p.x + q.x) / 2, my: (p.y + q.y) / 2 };
   };
   st.addEventListener('pointerdown', function (e) {
-    if (e.button > 1 || e.target.closest('.bbar, .bempty, .bcard-btns')) return;
+    if (e.button > 1 || e.target.closest('.bbar, .bempty, .bcard-btns, .btext-ta, .btext-del')) return;
     e.preventDefault(); st.focus({ preventScroll: true });
     BD.pointers[e.pointerId] = at(e);
     try { st.setPointerCapture(e.pointerId); } catch (err) { }
@@ -4276,6 +4318,26 @@ document.addEventListener('click', function (e) {
     CT.calId = 'main';
     show(); return;
   }
+  if ((b = t.closest('[data-bdaddtext]'))) {
+    if (!DB || !BD.id) return;
+    var r = BD.stage.getBoundingClientRect();
+    var wx = Math.round(((r.width / 2) - BD.view.x) / BD.view.k - 120);
+    var wy = Math.round(((r.height / 2) - BD.view.y) / BD.view.k - 60);
+    var maxZ = BD.items.reduce(function (m, x) { return Math.max(m, x.z || 0); }, 10);
+    var tid = 'bt-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+    var tp = 'btext:' + tid;
+    put('items', tid, { kind: 'board-text', boardId: BD.id, path: tp, text: '', x: wx, y: wy, w: 240, z: maxZ + 1, updatedAt: nowIso() });
+    bdSync();
+    var newTa = document.querySelector('[data-bdtext="' + tid + '"]');
+    if (newTa) newTa.focus();
+    return;
+  }
+  if ((b = t.closest('[data-bdtextdel]'))) {
+    if (!DB) return;
+    del('items', b.getAttribute('data-bdtextdel'));
+    bdSync();
+    return;
+  }
   if ((b = t.closest('[data-bdaddpost]'))) { BAP.open = true; BAP.q = ''; bdAddPostModalRender(); var qEl = document.getElementById('bap-q'); if (qEl) qEl.focus(); return; }
   if ((b = t.closest('[data-bapclose]'))) { BAP.open = false; bdAddPostModalRender(); return; }
   if ((b = t.closest('[data-bapcustom]'))) {
@@ -4797,6 +4859,15 @@ document.addEventListener('drop', function (e) {
   show();
 });
 document.addEventListener('change', function (e) {
+  if (e.target && e.target.getAttribute && e.target.getAttribute('data-bdtext')) {
+    if (!DB) return;
+    var btid = e.target.getAttribute('data-bdtext');
+    var bval = e.target.value;
+    var bItem = BD.items.filter(function (x) { return x.path === 'btext:' + btid; })[0];
+    if (bItem) bItem.text = bval;
+    put('items', btid, { text: bval, updatedAt: nowIso() });
+    return;
+  }
   if (e.target && e.target.id === 'ppm-file') { ppUploadFiles(e.target.files); e.target.value = ''; return; }
   if (e.target.matches && e.target.matches('[data-slidenote]')) {
     var sni = IDEA_BY[e.target.getAttribute('data-slideidea')], snk = e.target.getAttribute('data-slidenote');
