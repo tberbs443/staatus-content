@@ -1457,19 +1457,20 @@ function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').repla
 function safeUrl(u) { return /^https?:\/\//i.test(u || '') ? u : ''; }
 function nowIso() { return new Date().toISOString(); }
 function loaded() { for (var k in STATE) { if (!STATE[k]) return false; } return true; }
-var AUTH = { open: false, msg: '', paste: false };
+var AUTH = { open: false, msg: '' };
 function stamp() {
   var el = document.getElementById('stamp'); if (!el) return;
+  if (el.contains(document.activeElement) && /INPUT|BUTTON/.test(document.activeElement.tagName) && document.getElementById('authpass')) return;
   if (el.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
+  var typed = document.getElementById('authpass'), keep = typed ? [document.getElementById('authmail').value, typed.value] : null;
   var st = window.STORE ? STORE.status() : { text: CONN };
   var extra = '';
-  if (st.canSignIn) extra = AUTH.paste
-    ? ' <span class="authrow"><input type="text" id="authlink" placeholder="Paste the email link here" autocomplete="off"><button class="btn" data-authlink="1">Sign in</button></span>'
-    : AUTH.open
-    ? ' <span class="authrow"><input type="email" id="authmail" placeholder="Your email" autocomplete="email"><button class="btn" data-authsend="1">Email me a link</button> <button class="btn" data-authhave="1">I have the link</button></span>'
+  if (st.canSignIn) extra = AUTH.open
+    ? ' <span class="authrow"><input type="email" id="authmail" placeholder="Your email" autocomplete="username"><input type="password" id="authpass" placeholder="Password" autocomplete="current-password"><button class="btn" data-authpw="1">Sign in</button> <button class="btn" data-authsend="1">Email me a link instead</button></span>'
     : ' <button class="btn" data-authopen="1">Sign in</button>';
   else if (st.signedIn) extra = ' <button class="btn" data-authout="1">Sign out</button>';
   el.innerHTML = esc(/^Save failed/.test(CONN) ? CONN : AUTH.msg || st.text) + extra;
+  if (keep && document.getElementById('authpass')) { document.getElementById('authmail').value = keep[0]; document.getElementById('authpass').value = keep[1]; }
 }
 function fail(e) { CONN = 'Save failed (' + ((e && e.code) || 'error') + '). Refresh and try again.'; stamp(); }
 function dbWrite(fn) { if (!DB) return; try { fn().catch(fail); } catch (e) { fail(e); } }
@@ -4167,21 +4168,21 @@ document.addEventListener('click', function (e) {
   if ((b = t.closest('[data-fav]'))) { favToggle(b.getAttribute('data-fav'), b.getAttribute('data-favidea')); return; }
   if ((b = t.closest('[data-tadd]'))) { var ai = IDEA_BY[CT.open], ni2 = document.getElementById('tnewmicro'); if (ai && ni2 && ni2.value.trim()) { var added = ai.micro.concat([ni2.value.trim()]); ni2.value = ''; ni2.blur(); tagSave(ai, 'micro', added); } return; }
   if ((b = t.closest('[data-taddloc]'))) { var ai2 = IDEA_BY[CT.open], li2 = document.getElementById('tnewloc'); if (ai2 && li2 && li2.value.trim()) { var addedL = ai2.location.concat([li2.value.trim()]); li2.value = ''; li2.blur(); tagSave(ai2, 'location', addedL); } return; }
-  if ((b = t.closest('[data-authhave]'))) { AUTH.paste = true; AUTH.msg = 'Press and hold the link in the email, copy it, and paste it here.'; if (document.activeElement) document.activeElement.blur(); stamp(); return; }
-  if ((b = t.closest('[data-authlink]'))) {
-    var link = (document.getElementById('authlink') || {}).value || '';
+  if ((b = t.closest('[data-authopen]'))) { AUTH.open = true; AUTH.msg = ''; stamp(); var am = document.getElementById('authmail'); if (am) am.focus(); return; }
+  if ((b = t.closest('[data-authpw]'))) {
+    var who = ((document.getElementById('authmail') || {}).value || '').trim(), pw = (document.getElementById('authpass') || {}).value || '';
+    if (!who || !pw) return;
     if (document.activeElement) document.activeElement.blur();
-    AUTH.msg = 'Signing in…'; stamp();
-    STORE.signInWithLink(link).then(function () { AUTH.paste = false; AUTH.open = false; AUTH.msg = ''; stamp(); }, function (err) { AUTH.msg = 'Could not sign in: ' + err.message + ' Ask for a new link and copy it without opening it.'; stamp(); });
+    AUTH.open = false; AUTH.msg = 'Signing in…'; stamp();
+    STORE.signInWithPassword(who, pw).then(function () { AUTH.msg = ''; stamp(); }, function (err) { AUTH.open = true; AUTH.msg = 'Could not sign in: ' + err.message; stamp(); });
     return;
   }
-  if ((b = t.closest('[data-authopen]'))) { AUTH.paste = false; AUTH.open = true; AUTH.msg = ''; stamp(); var am = document.getElementById('authmail'); if (am) am.focus(); return; }
   if ((b = t.closest('[data-authsend]'))) {
     var mail = (document.getElementById('authmail') || {}).value || '';
     if (!/^\S+@\S+\.\S+$/.test(mail.trim())) return;
     if (document.activeElement) document.activeElement.blur();
     AUTH.open = false; AUTH.msg = 'Sending the link…'; stamp();
-    STORE.signIn(mail.trim()).then(function () { AUTH.paste = true; AUTH.msg = 'Check your email. In a home-screen app, copy the link (don\'t tap it) and paste it here. In a browser, just open it.'; stamp(); }, function (err) { AUTH.msg = 'Could not send the link: ' + err.message; stamp(); });
+    STORE.signIn(mail.trim()).then(function () { AUTH.msg = 'Check your email and open the link in this browser.'; stamp(); }, function (err) { AUTH.msg = 'Could not send the link: ' + err.message; stamp(); });
     return;
   }
   if ((b = t.closest('[data-authout]'))) { AUTH.msg = ''; STORE.signOut(); return; }
@@ -4813,7 +4814,7 @@ document.addEventListener('keydown', function (e) {
     if (abA) abA.click();
     return;
   }
-  if (e.key === 'Enter' && e.target.id === 'authlink') { document.querySelector('[data-authlink]').click(); return; }
+  if (e.key === 'Enter' && e.target.id === 'authpass') { document.querySelector('[data-authpw]').click(); return; }
   if (e.key === 'Enter' && e.target.id === 'authmail') { document.querySelector('[data-authsend]').click(); return; }
   if (e.key === 'Escape' && PP_OPEN.id) { PP_OPEN.id = null; ppModalRender(); return; }
   if (e.key === 'Escape' && BAP.open) { BAP.open = false; bdAddPostModalRender(); return; }
