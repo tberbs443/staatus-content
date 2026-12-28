@@ -146,6 +146,20 @@
       var back = location.origin + location.pathname;
       return call('/auth/v1/otp?redirect_to=' + encodeURIComponent(back), { method: 'POST', body: JSON.stringify({ email: email, create_user: true }) });
     },
+    // A home-screen app keeps its own login, and the email link opens in the browser instead.
+    // Pasting the link here signs this app in. Also takes the address the link lands on.
+    signInWithLink: function (text) {
+      var link; try { link = new URL(String(text).trim()); } catch (e) { return Promise.reject(new Error('That is not a link.')); }
+      var q = link.searchParams, hash = new URLSearchParams(link.hash.slice(1));
+      var done = function (j) {
+        session = { access: j.access_token, refresh: j.refresh_token, until: Date.now() + (+j.expires_in || 3600) * 1000, email: (j.user && j.user.email) || '' };
+        member = null; problem = ''; saveSession(); changedStatus(); return flush();
+      };
+      if (hash.get('access_token')) return done({ access_token: hash.get('access_token'), refresh_token: hash.get('refresh_token'), expires_in: hash.get('expires_in') });
+      var token = q.get('token_hash') || q.get('token');
+      if (!token || link.origin !== new URL(url).origin) return Promise.reject(new Error('That is not the sign-in link from the email.'));
+      return call('/auth/v1/verify', { method: 'POST', body: JSON.stringify({ type: q.get('type') || 'magiclink', token_hash: token }) }).then(done);
+    },
     signOut: function () { session = null; member = null; synced = false; problem = ''; saveSession(); changedStatus(); }
   };
 
