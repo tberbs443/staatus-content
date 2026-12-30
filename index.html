@@ -503,6 +503,30 @@ body.boarding{overflow:hidden}
 #boardpage .bh.ne{right:calc(-7px / var(--bk,1));top:calc(-7px / var(--bk,1));cursor:nesw-resize}#boardpage .bh.sw{left:calc(-7px / var(--bk,1));bottom:calc(-7px / var(--bk,1));cursor:nesw-resize}
 #boardpage .bempty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center;pointer-events:none}#boardpage .bempty:empty{display:none}#boardpage .bempty .btn{pointer-events:auto}
 #boardpage .bbar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:max-content;max-width:calc(100% - 20px);padding:8px;border-radius:18px;background:rgba(10,16,26,.85);cursor:default}#boardpage .bbar:empty{display:none}
+#boardpage .jzones i{position:absolute;top:0;bottom:0;pointer-events:none;border-left:1px dashed rgba(255,255,255,.28)}
+#boardpage .jzones i:nth-child(even){background:rgba(255,255,255,.045)}
+#boardpage .jzones i:first-child{border-left:0}
+#boardpage .jheads{position:absolute;left:0;right:0;top:0;height:40px;z-index:2000;pointer-events:none;user-select:none;-webkit-user-select:none;background:rgba(10,16,26,.82);color:#fff}
+#boardpage .jheads span{position:absolute;top:0;height:40px;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;padding:0 2px;box-sizing:border-box;font-family:var(--font-mono);font-size:12px;line-height:1.15;letter-spacing:.06em;text-transform:uppercase;border-right:1px solid rgba(255,255,255,.18)}
+#boardpage .bstage .bnote{top:48px;z-index:2001}
+#boardpage .bstage .bbar{z-index:2001}
+#boardpage .jfoot{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:4px 8px 6px;font-size:10.5px;font-family:var(--font-mono);color:#222;cursor:default}
+#boardpage .jfoot button{border:1px solid rgba(0,0,0,.3);background:none;color:#222;border-radius:99px;padding:2px 8px;font:inherit;cursor:pointer}
+#boardpage .jtag{background:rgba(0,0,0,.08);border-radius:99px;padding:2px 8px}
+#boardpage .jsum{width:100%}
+#boardpage .bitem.jlive .jfoot button{background:#111;color:#fff;border-color:#111}
+#boardpage .jdrawer{position:absolute;right:0;top:0;bottom:0;width:min(340px,100%);z-index:3000;overflow:auto;box-sizing:border-box;padding:14px;background:#111a28;color:#fff;border-left:1px solid rgba(255,255,255,.2);box-shadow:-10px 0 30px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:10px}
+#boardpage .jdrawer[hidden]{display:none}
+#boardpage .jhead{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+#boardpage .jdrawer h3{margin:0;font-size:16px}#boardpage .jdrawer h4{margin:8px 0 0;font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.65}
+#boardpage .jdrawer p{margin:0;font-size:13px;opacity:.75}
+#boardpage .jroll{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.15)}
+#boardpage .jroll div{display:flex;flex-direction:column;gap:2px;min-width:0;overflow-wrap:anywhere;font-size:13px}#boardpage .jroll span{opacity:.7;font-size:12px}#boardpage .jroll a{color:#9bc8ff;font-size:12px}
+#boardpage .jroll>button{background:none;border:0;color:#fff;opacity:.6;cursor:pointer;font-size:12px}
+#boardpage .jform,#boardpage .jdrawer label{display:flex;flex-direction:column;gap:5px;font-size:12px}
+#boardpage .jdrawer label.jpick{flex-direction:row;align-items:center;font-size:13px;gap:8px}
+#boardpage .jdrawer input:not([type=checkbox]){width:100%;box-sizing:border-box;padding:8px 10px;font:inherit;font-size:16px;background:#fff;color:#111;border:1px solid #fff;border-radius:6px}
+@media (max-width:640px){#boardpage .jdrawer{top:auto;width:100%;max-height:65%;border-left:0;border-top:1px solid rgba(255,255,255,.25)}#boardpage .jheads span{font-size:10px;letter-spacing:0}#boardpage .bhead .btools{flex-wrap:wrap}}
 #boardpage .bnote{position:absolute;left:12px;right:12px;top:10px;text-align:center;font-size:13px;pointer-events:none;text-shadow:0 1px 4px #000}
 @media (max-width:520px){#boardpage .btools{width:100%;flex-wrap:nowrap;gap:5px}#boardpage .btools .btn,#boardpage .bbar .btn{padding:7px 11px;font-size:13px;white-space:nowrap}#boardpage .bzoom{min-width:38px}}
 #mblight{position:fixed;inset:0;z-index:60;display:none}#mblight.on{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}
@@ -1865,7 +1889,7 @@ function bdSave(p) {
   if (p.isText) {
     var cur = (STATE.items || []).filter(function (x) { return x.id === id; })[0];
     var txt = p.text != null ? p.text : ((cur && cur.text) || '');
-    dbWrite(function () { return DB.collection('items').doc(id).set({ kind: 'board-text', color: (cur && cur.color) || '', boardId: p.boardId || BD.id, path: p.path, text: txt, x: r(p.x), y: r(p.y), w: r(p.w), z: p.z, updatedAt: nowIso() }); });
+    dbWrite(function () { return DB.collection('items').doc(id).set(Object.assign({}, cur, { kind: 'board-text', color: (cur && cur.color) || '', boardId: p.boardId || BD.id, path: p.path, text: txt, x: r(p.x), y: r(p.y), w: r(p.w), z: p.z, updatedAt: nowIso() }, jyOn() ? { stage: jyStage(p) } : {})); });
     return;
   }
   var kind = p.isCard ? 'shoot-card-pos' : 'board-pic';
@@ -1874,6 +1898,125 @@ function bdSave(p) {
 // a picture nobody has placed yet gets a fixed spot in a loose grid
 function bdSpot(n) { return { x: (n % 4) * 350, y: Math.floor(n / 4) * 440, w: 320, z: n }; }
 
+// ---------- Documenting Our Journey: stage zones, recurring B-roll drawer, results on posted cards ----------
+// zones are fixed spots on the canvas; Raw Sticky is wide enough to hold the first scatter of notes
+var JY_STAGES = [['raw', 'Raw Sticky', -200, 3700], ['scripted', 'Scripted', 3700, 4600], ['ready', 'Ready to Shoot', 4600, 5500], ['live', 'Shot / Live', 5500, 6400]];
+var JY_RESULTS = [['holdRate3s', '3-sec hold rate (%)'], ['savesPer1k', 'Saves per 1k views'], ['sharesPer1k', 'Shares per 1k views'], ['localDmsComments', 'Local DMs / comments'], ['note', 'What worked / what dragged'], ['videoRef', 'Video file or Reel link']];
+var JY = { open: '', card: '', armed: '' };
+function jyOn() { return BD.id === 'journey'; }
+// first and last zones run on forever, so every note is in exactly one
+function jyStage(p) { var c = p.x + p.w / 2; return c < 3700 ? 'raw' : c < 4600 ? 'scripted' : c < 5500 ? 'ready' : 'live'; }
+function jyRec(id) { return (STATE.items || []).filter(function (x) { return x.id === id; })[0]; }
+function jyRolls() { return itemsOf('broll').slice().sort(function (a, b) { return String(a.createdAt) < String(b.createdAt) ? -1 : 1; }); }
+function jyBuild() {
+  BD.stage.insertAdjacentHTML('afterbegin', '<div class="jzones" aria-hidden="true">' + JY_STAGES.map(function () { return '<i></i>'; }).join('') + '</div>');
+  BD.stage.insertAdjacentHTML('beforeend', '<div class="jheads">' + JY_STAGES.map(function (z) { return '<span>' + z[1] + '</span>'; }).join('') + '</div>');
+  BD.el.querySelector('.btools').insertAdjacentHTML('afterbegin', '<button class="btn" data-jy="rolls" aria-expanded="false">B-roll</button>');
+  BD.el.insertAdjacentHTML('beforeend', '<aside class="jdrawer" hidden></aside>');
+  JY.open = ''; JY.card = ''; JY.armed = '';
+  BD.el.addEventListener('click', jyClick);
+  BD.el.addEventListener('change', jyChange);
+  jyPanel();
+}
+function jyZones() {
+  if (!jyOn()) return;
+  var v = BD.view, W = BD.stage.clientWidth;
+  var bands = BD.stage.querySelectorAll('.jzones i'), heads = BD.stage.querySelectorAll('.jheads span');
+  JY_STAGES.forEach(function (z, n) {
+    var a = n === 0 ? 0 : v.x + z[2] * v.k, b = n === JY_STAGES.length - 1 ? W : v.x + z[3] * v.k;
+    var l = Math.max(0, a), r = Math.min(W, b);
+    bands[n].style.left = l + 'px'; bands[n].style.width = Math.max(0, r - l) + 'px';
+    // the header stays at the top, centred in whatever part of its zone you can see
+    heads[n].style.display = r - l < 44 ? 'none' : '';
+    heads[n].style.left = l + 'px'; heads[n].style.width = Math.max(0, r - l) + 'px';
+  });
+}
+// the strip under a note: which zone it is in, its B-roll tags and, once live, its results
+function jyFoot(p, n) {
+  if (!jyOn() || !p.isText) return;
+  var id = bdLayoutId(p.path), rec = jyRec(id) || {}, live = jyStage(p) === 'live';
+  var tags = jyRolls().filter(function (r) { return (rec.broll || []).indexOf(r.id) >= 0; });
+  var post = rec.post || {};
+  var sum = [post.holdRate3s && 'Hold ' + post.holdRate3s + '%', post.savesPer1k && post.savesPer1k + ' saves/1k', post.sharesPer1k && post.sharesPer1k + ' shares/1k'].filter(Boolean).join(' · ');
+  var has = JY_RESULTS.some(function (f) { return post[f[0]]; });
+  var html = tags.map(function (r) { return '<span class="jtag">▶ ' + esc(r.title) + '</span>'; }).join('') +
+    '<button type="button" data-jy="card" data-id="' + esc(id) + '">' + (live ? (has ? 'Results ✓' : '+ Results') : '+ B-roll') + '</button>' +
+    (live && sum ? '<span class="jsum">' + esc(sum) + '</span>' : '');
+  var f = n.querySelector('.jfoot');
+  if (!f) { f = document.createElement('div'); f.className = 'jfoot'; n.insertBefore(f, n.querySelector('.bh')); }
+  if (f.getAttribute('data-sig') !== html) { f.innerHTML = html; f.setAttribute('data-sig', html); }
+  n.classList.toggle('jlive', live);
+}
+function jyPanel() {
+  if (!jyOn()) return;
+  var d = BD.el.querySelector('.jdrawer'), btn = BD.el.querySelector('[data-jy="rolls"]'), rolls = jyRolls();
+  btn.textContent = 'B-roll' + (rolls.length ? ' (' + rolls.length + ')' : '');
+  btn.setAttribute('aria-expanded', JY.open === 'rolls');
+  var p = JY.open === 'card' ? bdFind('btext:' + JY.card) : null;
+  if (JY.open === 'card' && !p) JY.open = '';
+  d.hidden = !JY.open;
+  d.style.top = innerWidth > 640 ? BD.stage.offsetTop + 'px' : '';
+  if (!JY.open) { d.removeAttribute('data-sig'); return; }
+  var html;
+  if (JY.open === 'rolls') {
+    html = '<div class="jhead"><h3>Recurring B-Roll</h3><button type="button" class="btn" data-jy="close">Close</button></div>' +
+      (rolls.length ? rolls.map(function (r) {
+        var u = safeUrl(r.ref);
+        return '<div class="jroll"><div><b>' + esc(r.title) + '</b>' + (r.setup ? '<span>' + esc(r.setup) + '</span>' : '') +
+          (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">Open clip ↗</a>' : r.ref ? '<span class="jref">' + esc(r.ref) + '</span>' : '') +
+          '</div><button type="button" data-jy="delroll" data-id="' + esc(r.id) + '">' + (JY.armed === r.id ? 'Sure?' : 'Delete') + '</button></div>';
+      }).join('') : '<p>Clips you reuse go here: door opening, Panera refill, red thread close-up, typing, walking.</p>') +
+      '<div class="jform"><input id="jr-title" placeholder="Short title"><input id="jr-setup" placeholder="Location / setup"><input id="jr-ref" placeholder="Clip link or file name (optional)"><button type="button" class="btn" data-jy="addroll">+ Add clip</button></div>';
+  } else {
+    var rec = jyRec(JY.card) || {}, post = rec.post || {}, live = jyStage(p) === 'live';
+    html = '<div class="jhead"><h3>' + esc(String(rec.text || '').split('\n')[0].slice(0, 70) || 'New note') + '</h3><button type="button" class="btn" data-jy="close">Close</button></div>' +
+      (live ? '<h4>Results</h4>' + JY_RESULTS.map(function (f) {
+        var v = esc(post[f[0]] || '');
+        return '<label>' + f[1] + (f[0] === 'note' || f[0] === 'videoRef' ? '<input data-jyf="' + f[0] + '" value="' + v + '">' : '<input data-jyf="' + f[0] + '" inputmode="decimal" value="' + v + '">') + '</label>';
+      }).join('') : '') +
+      '<h4>B-roll used</h4>' + (rolls.length ? rolls.map(function (r) {
+        return '<label class="jpick"><input type="checkbox" data-jyroll="' + esc(r.id) + '"' + ((rec.broll || []).indexOf(r.id) >= 0 ? ' checked' : '') + '> ' + esc(r.title) + '</label>';
+      }).join('') : '<p>No clips yet. <button type="button" class="btn" data-jy="rolls">Add one</button></p>');
+  }
+  // never redraw under someone's typing
+  if (d.getAttribute('data-sig') === html) return;
+  if (d.contains(document.activeElement) && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName) && document.activeElement.type !== 'checkbox' && d.getAttribute('data-for') === JY.open + JY.card) return;
+  d.innerHTML = html; d.setAttribute('data-sig', html); d.setAttribute('data-for', JY.open + JY.card);
+}
+function jyRefresh() { bdSync(); jyPanel(); }
+function jyClick(e) {
+  var b = e.target.closest('[data-jy]'); if (!b) return;
+  var what = b.getAttribute('data-jy'), id = b.getAttribute('data-id');
+  if (what === 'rolls') { JY.open = JY.open === 'rolls' && b.getAttribute('aria-expanded') ? '' : 'rolls'; }
+  else if (what === 'card') { JY.open = 'card'; JY.card = id; }
+  else if (what === 'close') JY.open = '';
+  else if (what === 'addroll') {
+    var t = document.getElementById('jr-title'), title = t.value.trim();
+    if (!title) { t.focus(); return; }
+    var rid = 'br-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+    var setup = document.getElementById('jr-setup').value.trim(), ref = document.getElementById('jr-ref').value.trim();
+    document.activeElement.blur();
+    put('items', rid, { kind: 'broll', title: title, setup: setup, ref: ref, createdAt: nowIso() });
+  } else if (what === 'delroll') {
+    if (JY.armed !== id) JY.armed = id; else { JY.armed = ''; del('items', id); }
+  }
+  jyRefresh();
+}
+function jyChange(e) {
+  var t = e.target, field = t.getAttribute('data-jyf'), roll = t.getAttribute('data-jyroll');
+  if (!field && !roll) return;
+  var rec = jyRec(JY.card); if (!rec) return;
+  if (field) {
+    var post = Object.assign({}, rec.post || {});
+    post[field] = t.value.trim(); post.updatedAt = nowIso();
+    put('items', JY.card, { post: post });
+  } else {
+    var list = (rec.broll || []).filter(function (x) { return x !== roll; });
+    if (t.checked) list.push(roll);
+    put('items', JY.card, { broll: list });
+  }
+  bdSync();
+}
 function openBoard(id) {
   if (!bdAbout(id)) return;
   BD.from = { open: CT.open, day: CT.dayModal, pushed: true };
@@ -1912,6 +2055,7 @@ function bdBuild(id) {
   document.body.classList.add('boarding');
   BD.stage = el.querySelector('.bstage'); BD.world = el.querySelector('.bworld');
   bdEvents(BD.stage);
+  if (id === 'journey') jyBuild();
   bdApply(); bdChrome(); bdLoad();
 }
 // get the newest layout first, then the pictures; nothing can be moved until both are in
@@ -2069,13 +2213,14 @@ function bdSync() {
   });
   for (var k in BD.nodes) if (!seen[k]) { BD.nodes[k].remove(); delete BD.nodes[k]; }
   if (BD.sel && !seen[BD.sel]) BD.sel = null;
+  jyPanel();
   bdChrome();
 }
 function bdPlace(p) {
   var n = BD.nodes[p.path]; if (!n) return;
   n.style.left = p.x + 'px'; n.style.top = p.y + 'px'; n.style.width = p.w + 'px'; n.style.zIndex = 1000 + p.z;
   n.classList.toggle('sel', BD.sel === p.path);
-  if (p.isText) bdGrow(n.querySelector('.btext-ta'));
+  if (p.isText) { bdGrow(n.querySelector('.btext-ta')); jyFoot(p, n); }
 }
 var NOTE_COLORS = { yellow: '#ffe58a', pink: '#ffc4d8', blue: '#c3e0ff', green: '#c9efc3', white: '#ffffff' };
 // a note is as tall as its words
@@ -2087,6 +2232,7 @@ function bdApply() {
   BD.world.style.setProperty('--bk', v.k);
   var g = 28 * v.k; while (g < 18) g *= 2;
   BD.stage.style.backgroundSize = g + 'px ' + g + 'px'; BD.stage.style.backgroundPosition = v.x + 'px ' + v.y + 'px';
+  jyZones();
   var z = BD.el.querySelector('.bzoom'); z.textContent = Math.round(v.k * 100) + '%';
 }
 function bdZoom(f, sx, sy) {
@@ -2098,9 +2244,10 @@ function bdZoom(f, sx, sy) {
 function bdFit() {
   if (!BD.id) return;
   var r = BD.stage.getBoundingClientRect(), v = BD.view;
-  if (!BD.items.length) { v.k = 1; v.x = r.width / 2; v.y = r.height / 2; bdApply(); return; }
+  if (!BD.items.length && !jyOn()) { v.k = 1; v.x = r.width / 2; v.y = r.height / 2; bdApply(); return; }
   var a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
   BD.items.forEach(function (p) { var h = (BD.nodes[p.path] && BD.nodes[p.path].offsetHeight) || p.w; a = Math.min(a, p.x); b = Math.min(b, p.y); c = Math.max(c, p.x + p.w); d = Math.max(d, p.y + h); });
+  if (jyOn()) { a = Math.min(a, JY_STAGES[0][2]); c = Math.max(c, JY_STAGES[3][3]); if (!isFinite(b)) { b = 0; d = 900; } }
   v.k = Math.max(0.08, Math.min(1, (r.width - 48) / (c - a), (r.height - 96) / (d - b)));
   v.x = (r.width - (c - a) * v.k) / 2 - a * v.k; v.y = (r.height - (d - b) * v.k) / 2 - b * v.k; bdApply();
 }
@@ -2219,7 +2366,7 @@ function bdEvents(st) {
     BD.act = { mode: 'pinch', d: Math.hypot(p.x - q.x, p.y - q.y) || 1, mx: (p.x + q.x) / 2, my: (p.y + q.y) / 2 };
   };
   st.addEventListener('pointerdown', function (e) {
-    if (e.button > 1 || e.target.closest('.bbar, .bempty, .bcard-btns, .btext-ta, .btext-del')) return;
+    if (e.button > 1 || e.target.closest('.bbar, .bempty, .bcard-btns, .btext-ta, .btext-del, .jfoot')) return;
     e.preventDefault(); st.focus({ preventScroll: true });
     BD.pointers[e.pointerId] = at(e);
     try { st.setPointerCapture(e.pointerId); } catch (err) { }
@@ -2317,7 +2464,7 @@ function bdButton(what) {
   else if (what === 'signin') { BD.from = null; location.hash = 'content'; setTimeout(function () { AUTH.open = true; AUTH.msg = ''; stamp(); var m = document.getElementById('authmail'); if (m) { m.scrollIntoView({ block: 'center' }); m.focus(); } }, 60); }
 }
 function bdKey(e) {
-  if (e.target.tagName === 'TEXTAREA') { if (e.key === 'Escape') e.target.blur(); return; }
+  if (/^(TEXTAREA|INPUT)$/.test(e.target.tagName)) { if (e.key === 'Escape') e.target.blur(); return; }
   if (e.key === 'Escape') { if (BD.sel) bdSelect(null); else closeBoard(); return; }
   var p = bdFind(BD.sel); if (!p || (e.target.closest && e.target.closest('button'))) return;
   if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); bdDelete(); return; }
@@ -4358,6 +4505,8 @@ document.addEventListener('click', function (e) {
   }
   if ((b = t.closest('[data-bdtextdel]'))) {
     if (!DB) return;
+    var drec = jyRec(b.getAttribute('data-bdtextdel'));
+    if (drec && (drec.post || (drec.broll || []).length) && !b.getAttribute('data-armed')) { b.setAttribute('data-armed', '1'); b.textContent = 'Sure?'; return; }
     del('items', b.getAttribute('data-bdtextdel'));
     bdSync();
     return;
