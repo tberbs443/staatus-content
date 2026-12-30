@@ -1830,6 +1830,7 @@ function bdAbout(key) {
     var ppObj = pipelinePosts().filter(function (x) { return x.id === pm[1]; })[0];
     return { label: 'Post Moodboard', name: ppObj ? ppObj.name : 'Post idea', folders: ['pp-' + pm[1]] };
   }
+  if (key === 'journey') return { label: 'Everyday videos', name: 'Documenting Our Journey', folders: ['journey'] };
   var sm = /^shoot-([\w-]+)$/.exec(key || '');
   if (sm) {
     var lid = sm[1];
@@ -1864,7 +1865,7 @@ function bdSave(p) {
   if (p.isText) {
     var cur = (STATE.items || []).filter(function (x) { return x.id === id; })[0];
     var txt = p.text != null ? p.text : ((cur && cur.text) || '');
-    dbWrite(function () { return DB.collection('items').doc(id).set({ kind: 'board-text', boardId: p.boardId || BD.id, path: p.path, text: txt, x: r(p.x), y: r(p.y), w: r(p.w), z: p.z, updatedAt: nowIso() }); });
+    dbWrite(function () { return DB.collection('items').doc(id).set({ kind: 'board-text', color: (cur && cur.color) || '', boardId: p.boardId || BD.id, path: p.path, text: txt, x: r(p.x), y: r(p.y), w: r(p.w), z: p.z, updatedAt: nowIso() }); });
     return;
   }
   var kind = p.isCard ? 'shoot-card-pos' : 'board-pic';
@@ -2015,6 +2016,8 @@ function bdSync() {
       }
       var ta = n.querySelector('.btext-ta');
       if (ta && document.activeElement !== ta && ta.value !== (p.text || '')) ta.value = p.text || '';
+      var rec = bdSaved(p.path);
+      n.style.background = (rec && NOTE_COLORS[rec.color]) || '';
       bdPlace(p);
       return;
     }
@@ -2072,7 +2075,11 @@ function bdPlace(p) {
   var n = BD.nodes[p.path]; if (!n) return;
   n.style.left = p.x + 'px'; n.style.top = p.y + 'px'; n.style.width = p.w + 'px'; n.style.zIndex = 1000 + p.z;
   n.classList.toggle('sel', BD.sel === p.path);
+  if (p.isText) bdGrow(n.querySelector('.btext-ta'));
 }
+var NOTE_COLORS = { yellow: '#ffe58a', pink: '#ffc4d8', blue: '#c3e0ff', green: '#c9efc3', white: '#ffffff' };
+// a note is as tall as its words
+function bdGrow(ta) { if (!ta) return; ta.style.height = '0px'; ta.style.height = ta.scrollHeight + 'px'; }
 function bdFind(path) { return BD.items.filter(function (p) { return p.path === path; })[0]; }
 function bdApply() {
   var v = BD.view;
@@ -2111,7 +2118,7 @@ function bdChrome() {
     : !BD.loaded ? (BD.loading ? '<p>Loading pictures…</p>' : '<button class="btn" data-bd="retry">Try again</button>')
     : !BD.items.length && !BD.busy ? '<p>Drop pictures here, paste one, or press + Add pictures.</p>' : '';
   BD.el.querySelector('[data-bd="add"]').disabled = !signed || !BD.loaded || !!BD.busy;
-  bar.innerHTML = BD.sel ? '<button class="btn" data-bd="view">View</button><button class="btn" data-bd="front">Bring to front</button><button class="btn" data-bd="backward">Send to back</button><button class="btn" data-bd="del">' + (BD.armed ? 'Tap again to delete for good' : 'Delete') + '</button>' : '';
+  bar.innerHTML = BD.sel ? (/^btext:/.test(BD.sel) ? '' : '<button class="btn" data-bd="view">View</button>') + '<button class="btn" data-bd="front">Bring to front</button><button class="btn" data-bd="backward">Send to back</button><button class="btn" data-bd="del">' + (BD.armed ? 'Tap again to delete for good' : 'Delete') + '</button>' : '';
   BD.el.querySelector('.bnote').textContent = BD.busy || BD.msg || '';
 }
 function bdSelect(path) {
@@ -2285,12 +2292,12 @@ document.addEventListener('paste', function (e) {
 });
 // full-size view of one picture; arrows step through the board
 function bdView(path) {
-  var n = BD.items.map(function (p) { return p.path; }).indexOf(path);
+  var n = BD.items.filter(function (p) { return p.url; }).map(function (p) { return p.path; }).indexOf(path);
   if (n >= 0) { MB.view = { at: n }; mbShow(); }
 }
 function mbShow() {
   var el = document.getElementById('mblight'); if (!el) { el = document.createElement('div'); el.id = 'mblight'; document.body.appendChild(el); }
-  var v = MB.view, items = BD.items;
+  var v = MB.view, items = BD.items.filter(function (p) { return p.url; });
   if (!v || !items.length) { MB.view = null; el.className = ''; el.innerHTML = ''; return; }
   v.at = (v.at + items.length) % items.length;
   el.className = 'on';
@@ -2310,6 +2317,7 @@ function bdButton(what) {
   else if (what === 'signin') { BD.from = null; location.hash = 'content'; setTimeout(function () { AUTH.open = true; AUTH.msg = ''; stamp(); var m = document.getElementById('authmail'); if (m) { m.scrollIntoView({ block: 'center' }); m.focus(); } }, 60); }
 }
 function bdKey(e) {
+  if (e.target.tagName === 'TEXTAREA') { if (e.key === 'Escape') e.target.blur(); return; }
   if (e.key === 'Escape') { if (BD.sel) bdSelect(null); else closeBoard(); return; }
   var p = bdFind(BD.sel); if (!p || (e.target.closest && e.target.closest('button'))) return;
   if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); bdDelete(); return; }
@@ -3334,7 +3342,7 @@ function brandHelpView() {
   return mod('Brand Help staging · ' + total, body, { live: true, tagText: 'Export later', note: 'Videos removed from the main content feeds so you can move them onto their own website (or an existing one like STAATUS HQ).' });
 }
 function contentPanel() {
-  var tabs = [['plan', 'Plan'], ['shoot', 'Shoot'], ['gallery', 'Gallery'], ['ideas', 'Ideas'], ['tags', 'Tags'], ['muse', 'Muse'], ['posted', 'Posted'], ['accounts', 'Accounts'], ['youtube', 'YouTube'], ['fc', 'STAATUS Athletics'], ['brandhelp', 'Brand Help']];
+  var tabs = [['plan', 'Plan'], ['shoot', 'Shoot'], ['journey', 'Documenting Our Journey'], ['gallery', 'Gallery'], ['ideas', 'Ideas'], ['tags', 'Tags'], ['muse', 'Muse'], ['posted', 'Posted'], ['accounts', 'Accounts'], ['youtube', 'YouTube'], ['fc', 'STAATUS Athletics'], ['brandhelp', 'Brand Help']];
   var seg = '<div class="seg">' + tabs.map(function (t) { return '<button data-cview="' + t[0] + '" aria-pressed="' + (CT.view === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>';
   var note = DB ? '' : '<p class="note">' + esc(CONN) + ' Planning is read only until the database connects.</p>';
   var v = CT.view === 'shoot' ? shootView() : CT.view === 'gallery' ? galleryView() : CT.view === 'ideas' ? ideasView() : CT.view === 'tags' ? tagsView() : CT.view === 'muse' ? museView() : CT.view === 'posted' ? postedView() : CT.view === 'accounts' ? accountsView() : CT.view === 'youtube' ? youtubeView() : CT.view === 'fc' ? athleticsView() : CT.view === 'brandhelp' ? brandHelpView() : planView();
@@ -4188,6 +4196,7 @@ document.addEventListener('click', function (e) {
   if ((b = t.closest('[data-authout]'))) { AUTH.msg = ''; STORE.signOut(); return; }
   if ((b = t.closest('[data-gfav]'))) { CT.gfav = !CT.gfav; GL.offset = 0; show(); return; }
   if ((b = t.closest('[data-igretry]'))) { drawerRender(); dayModalRender(); igProcess(true); return; }
+  if ((b = t.closest('[data-cview="journey"]'))) { openBoard('journey'); return; }
   if ((b = t.closest('[data-cview]'))) { CT.view = b.getAttribute('data-cview'); try { localStorage.setItem('staatus-content-view', CT.view); } catch (e) { } show(); return; }
   if ((b = t.closest('[data-mth]'))) { CT.mth = b.getAttribute('data-mth'); show(); return; }
   if ((b = t.closest('[data-mwho]'))) { CT.mwho = b.getAttribute('data-mwho'); CT.mth = ''; show(); return; }
@@ -4825,6 +4834,7 @@ document.addEventListener('keydown', function (e) {
 });
 document.addEventListener('input', function (e) {
   var id = e.target.id || '';
+  if (e.target.classList && e.target.classList.contains('btext-ta')) { bdGrow(e.target); return; }
   if (e.target.id === 'bap-q') { BAP.q = e.target.value; bdAddPostModalRender(); var bq = document.getElementById('bap-q'); if (bq) { bq.focus(); bq.setSelectionRange(bq.value.length, bq.value.length); } return; }
   if (e.target.id === 'inspo-q') { CT.inspoQ = e.target.value; show(); var iq = document.getElementById('inspo-q'); if (iq) { iq.focus(); iq.setSelectionRange(iq.value.length, iq.value.length); } return; }
   if (id === 'cq-fl') { CT.fl.q = e.target.value; var g = document.getElementById('ideagrid'); if (g) g.innerHTML = ideaCards(); }
