@@ -503,13 +503,6 @@ body.boarding{overflow:hidden}
 #boardpage .bh.ne{right:calc(-7px / var(--bk,1));top:calc(-7px / var(--bk,1));cursor:nesw-resize}#boardpage .bh.sw{left:calc(-7px / var(--bk,1));bottom:calc(-7px / var(--bk,1));cursor:nesw-resize}
 #boardpage .bempty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center;pointer-events:none}#boardpage .bempty:empty{display:none}#boardpage .bempty .btn{pointer-events:auto}
 #boardpage .bbar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:max-content;max-width:calc(100% - 20px);padding:8px;border-radius:18px;background:rgba(10,16,26,.85);cursor:default}#boardpage .bbar:empty{display:none}
-#boardpage .jzones i{position:absolute;top:0;bottom:0;pointer-events:none;border-left:1px dashed rgba(255,255,255,.28)}
-#boardpage .jzones i:nth-child(even){background:rgba(255,255,255,.045)}
-#boardpage .jzones i:first-child{border-left:0}
-#boardpage .jheads{position:absolute;left:0;right:0;top:0;height:40px;z-index:2000;pointer-events:none;user-select:none;-webkit-user-select:none;background:rgba(10,16,26,.82);color:#fff}
-#boardpage .jheads span{position:absolute;top:0;height:40px;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;padding:0 2px;box-sizing:border-box;font-family:var(--font-mono);font-size:12px;line-height:1.15;letter-spacing:.06em;text-transform:uppercase;border-right:1px solid rgba(255,255,255,.18)}
-#boardpage .bstage .bnote{top:48px;z-index:2001}
-#boardpage .bstage .bbar{z-index:2001}
 #boardpage .jfoot{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:4px 8px 6px;font-size:10.5px;font-family:var(--font-mono);color:#222;cursor:default}
 #boardpage .jfoot button{border:1px solid rgba(0,0,0,.3);background:none;color:#222;border-radius:99px;padding:2px 8px;font:inherit;cursor:pointer}
 #boardpage .jtag{background:rgba(0,0,0,.08);border-radius:99px;padding:2px 8px}
@@ -526,7 +519,7 @@ body.boarding{overflow:hidden}
 #boardpage .jform,#boardpage .jdrawer label{display:flex;flex-direction:column;gap:5px;font-size:12px}
 #boardpage .jdrawer label.jpick{flex-direction:row;align-items:center;font-size:13px;gap:8px}
 #boardpage .jdrawer input:not([type=checkbox]){width:100%;box-sizing:border-box;padding:8px 10px;font:inherit;font-size:16px;background:#fff;color:#111;border:1px solid #fff;border-radius:6px}
-@media (max-width:640px){#boardpage .jdrawer{top:auto;width:100%;max-height:65%;border-left:0;border-top:1px solid rgba(255,255,255,.25)}#boardpage .jheads span{font-size:10px;letter-spacing:0}#boardpage .bhead .btools{flex-wrap:wrap}}
+@media (max-width:640px){#boardpage .jdrawer{top:auto;width:100%;max-height:65%;border-left:0;border-top:1px solid rgba(255,255,255,.25)}#boardpage .bhead .btools{flex-wrap:wrap}}
 #boardpage .bnote{position:absolute;left:12px;right:12px;top:10px;text-align:center;font-size:13px;pointer-events:none;text-shadow:0 1px 4px #000}
 @media (max-width:520px){#boardpage .btools{width:100%;flex-wrap:nowrap;gap:5px}#boardpage .btools .btn,#boardpage .bbar .btn{padding:7px 11px;font-size:13px;white-space:nowrap}#boardpage .bzoom{min-width:38px}}
 #mblight{position:fixed;inset:0;z-index:60;display:none}#mblight.on{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}
@@ -1889,7 +1882,7 @@ function bdSave(p) {
   if (p.isText) {
     var cur = (STATE.items || []).filter(function (x) { return x.id === id; })[0];
     var txt = p.text != null ? p.text : ((cur && cur.text) || '');
-    dbWrite(function () { return DB.collection('items').doc(id).set(Object.assign({}, cur, { kind: 'board-text', color: (cur && cur.color) || '', boardId: p.boardId || BD.id, path: p.path, text: txt, x: r(p.x), y: r(p.y), w: r(p.w), z: p.z, updatedAt: nowIso() }, jyOn() ? { stage: jyStage(p) } : {})); });
+    dbWrite(function () { return DB.collection('items').doc(id).set(Object.assign({}, cur, { kind: 'board-text', color: (cur && cur.color) || '', boardId: p.boardId || BD.id, path: p.path, text: txt, x: r(p.x), y: r(p.y), w: r(p.w), z: p.z, updatedAt: nowIso() })); });
     return;
   }
   var kind = p.isCard ? 'shoot-card-pos' : 'board-pic';
@@ -1898,19 +1891,14 @@ function bdSave(p) {
 // a picture nobody has placed yet gets a fixed spot in a loose grid
 function bdSpot(n) { return { x: (n % 4) * 350, y: Math.floor(n / 4) * 440, w: 320, z: n }; }
 
-// ---------- Documenting Our Journey: stage zones, recurring B-roll drawer, results on posted cards ----------
-// zones are fixed spots on the canvas; Raw Sticky is wide enough to hold the first scatter of notes
-var JY_STAGES = [['raw', 'Raw Sticky', -200, 3700], ['scripted', 'Scripted', 3700, 4600], ['ready', 'Ready to Shoot', 4600, 5500], ['live', 'Shot / Live', 5500, 6400]];
+// ---------- Documenting Our Journey: recurring B-roll drawer, results on posted notes ----------
 var JY_RESULTS = [['holdRate3s', '3-sec hold rate (%)'], ['savesPer1k', 'Saves per 1k views'], ['sharesPer1k', 'Shares per 1k views'], ['localDmsComments', 'Local DMs / comments'], ['note', 'What worked / what dragged'], ['videoRef', 'Video file or Reel link']];
 var JY = { open: '', card: '', armed: '' };
 function jyOn() { return BD.id === 'journey'; }
-// first and last zones run on forever, so every note is in exactly one
-function jyStage(p) { var c = p.x + p.w / 2; return c < 3700 ? 'raw' : c < 4600 ? 'scripted' : c < 5500 ? 'ready' : 'live'; }
+function jyLive(rec) { return !!(rec && (rec.live || (rec.post && rec.live !== false))); }
 function jyRec(id) { return (STATE.items || []).filter(function (x) { return x.id === id; })[0]; }
 function jyRolls() { return itemsOf('broll').slice().sort(function (a, b) { return String(a.createdAt) < String(b.createdAt) ? -1 : 1; }); }
 function jyBuild() {
-  BD.stage.insertAdjacentHTML('afterbegin', '<div class="jzones" aria-hidden="true">' + JY_STAGES.map(function () { return '<i></i>'; }).join('') + '</div>');
-  BD.stage.insertAdjacentHTML('beforeend', '<div class="jheads">' + JY_STAGES.map(function (z) { return '<span>' + z[1] + '</span>'; }).join('') + '</div>');
   BD.el.querySelector('.btools').insertAdjacentHTML('afterbegin', '<button class="btn" data-jy="rolls" aria-expanded="false">B-roll</button>');
   BD.el.insertAdjacentHTML('beforeend', '<aside class="jdrawer" hidden></aside>');
   JY.open = ''; JY.card = ''; JY.armed = '';
@@ -1918,29 +1906,16 @@ function jyBuild() {
   BD.el.addEventListener('change', jyChange);
   jyPanel();
 }
-function jyZones() {
-  if (!jyOn()) return;
-  var v = BD.view, W = BD.stage.clientWidth;
-  var bands = BD.stage.querySelectorAll('.jzones i'), heads = BD.stage.querySelectorAll('.jheads span');
-  JY_STAGES.forEach(function (z, n) {
-    var a = n === 0 ? 0 : v.x + z[2] * v.k, b = n === JY_STAGES.length - 1 ? W : v.x + z[3] * v.k;
-    var l = Math.max(0, a), r = Math.min(W, b);
-    bands[n].style.left = l + 'px'; bands[n].style.width = Math.max(0, r - l) + 'px';
-    // the header stays at the top, centred in whatever part of its zone you can see
-    heads[n].style.display = r - l < 44 ? 'none' : '';
-    heads[n].style.left = l + 'px'; heads[n].style.width = Math.max(0, r - l) + 'px';
-  });
-}
-// the strip under a note: which zone it is in, its B-roll tags and, once live, its results
+// the strip under a note: its B-roll tags and, once posted, its results
 function jyFoot(p, n) {
   if (!jyOn() || !p.isText) return;
-  var id = bdLayoutId(p.path), rec = jyRec(id) || {}, live = jyStage(p) === 'live';
+  var id = bdLayoutId(p.path), rec = jyRec(id) || {}, live = jyLive(rec);
   var tags = jyRolls().filter(function (r) { return (rec.broll || []).indexOf(r.id) >= 0; });
   var post = rec.post || {};
   var sum = [post.holdRate3s && 'Hold ' + post.holdRate3s + '%', post.savesPer1k && post.savesPer1k + ' saves/1k', post.sharesPer1k && post.sharesPer1k + ' shares/1k'].filter(Boolean).join(' · ');
   var has = JY_RESULTS.some(function (f) { return post[f[0]]; });
   var html = tags.map(function (r) { return '<span class="jtag">▶ ' + esc(r.title) + '</span>'; }).join('') +
-    '<button type="button" data-jy="card" data-id="' + esc(id) + '">' + (live ? (has ? 'Results ✓' : '+ Results') : '+ B-roll') + '</button>' +
+    '<button type="button" data-jy="card" data-id="' + esc(id) + '">' + (live ? (has ? 'Results ✓' : '+ Results') : 'Details') + '</button>' +
     (live && sum ? '<span class="jsum">' + esc(sum) + '</span>' : '');
   var f = n.querySelector('.jfoot');
   if (!f) { f = document.createElement('div'); f.className = 'jfoot'; n.insertBefore(f, n.querySelector('.bh')); }
@@ -1968,8 +1943,9 @@ function jyPanel() {
       }).join('') : '<p>Clips you reuse go here: door opening, Panera refill, red thread close-up, typing, walking.</p>') +
       '<div class="jform"><input id="jr-title" placeholder="Short title"><input id="jr-setup" placeholder="Location / setup"><input id="jr-ref" placeholder="Clip link or file name (optional)"><button type="button" class="btn" data-jy="addroll">+ Add clip</button></div>';
   } else {
-    var rec = jyRec(JY.card) || {}, post = rec.post || {}, live = jyStage(p) === 'live';
+    var rec = jyRec(JY.card) || {}, post = rec.post || {}, live = jyLive(rec);
     html = '<div class="jhead"><h3>' + esc(String(rec.text || '').split('\n')[0].slice(0, 70) || 'New note') + '</h3><button type="button" class="btn" data-jy="close">Close</button></div>' +
+      '<label class="jpick"><input type="checkbox" data-jylive="1"' + (live ? ' checked' : '') + '> Posted (shot / live)</label>' +
       (live ? '<h4>Results</h4>' + JY_RESULTS.map(function (f) {
         var v = esc(post[f[0]] || '');
         return '<label>' + f[1] + (f[0] === 'note' || f[0] === 'videoRef' ? '<input data-jyf="' + f[0] + '" value="' + v + '">' : '<input data-jyf="' + f[0] + '" inputmode="decimal" value="' + v + '">') + '</label>';
@@ -2003,10 +1979,12 @@ function jyClick(e) {
   jyRefresh();
 }
 function jyChange(e) {
-  var t = e.target, field = t.getAttribute('data-jyf'), roll = t.getAttribute('data-jyroll');
-  if (!field && !roll) return;
+  var t = e.target, field = t.getAttribute('data-jyf'), roll = t.getAttribute('data-jyroll'), mark = t.getAttribute('data-jylive');
+  if (!field && !roll && !mark) return;
   var rec = jyRec(JY.card); if (!rec) return;
-  if (field) {
+  if (mark) {
+    put('items', JY.card, { live: t.checked });
+  } else if (field) {
     var post = Object.assign({}, rec.post || {});
     post[field] = t.value.trim(); post.updatedAt = nowIso();
     put('items', JY.card, { post: post });
@@ -2015,7 +1993,7 @@ function jyChange(e) {
     if (t.checked) list.push(roll);
     put('items', JY.card, { broll: list });
   }
-  bdSync();
+  jyRefresh();
 }
 function openBoard(id) {
   if (!bdAbout(id)) return;
@@ -2232,7 +2210,6 @@ function bdApply() {
   BD.world.style.setProperty('--bk', v.k);
   var g = 28 * v.k; while (g < 18) g *= 2;
   BD.stage.style.backgroundSize = g + 'px ' + g + 'px'; BD.stage.style.backgroundPosition = v.x + 'px ' + v.y + 'px';
-  jyZones();
   var z = BD.el.querySelector('.bzoom'); z.textContent = Math.round(v.k * 100) + '%';
 }
 function bdZoom(f, sx, sy) {
@@ -2244,10 +2221,9 @@ function bdZoom(f, sx, sy) {
 function bdFit() {
   if (!BD.id) return;
   var r = BD.stage.getBoundingClientRect(), v = BD.view;
-  if (!BD.items.length && !jyOn()) { v.k = 1; v.x = r.width / 2; v.y = r.height / 2; bdApply(); return; }
+  if (!BD.items.length) { v.k = 1; v.x = r.width / 2; v.y = r.height / 2; bdApply(); return; }
   var a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
   BD.items.forEach(function (p) { var h = (BD.nodes[p.path] && BD.nodes[p.path].offsetHeight) || p.w; a = Math.min(a, p.x); b = Math.min(b, p.y); c = Math.max(c, p.x + p.w); d = Math.max(d, p.y + h); });
-  if (jyOn()) { a = Math.min(a, JY_STAGES[0][2]); c = Math.max(c, JY_STAGES[3][3]); if (!isFinite(b)) { b = 0; d = 900; } }
   v.k = Math.max(0.08, Math.min(1, (r.width - 48) / (c - a), (r.height - 96) / (d - b)));
   v.x = (r.width - (c - a) * v.k) / 2 - a * v.k; v.y = (r.height - (d - b) * v.k) / 2 - b * v.k; bdApply();
 }
